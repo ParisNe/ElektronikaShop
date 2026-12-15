@@ -111,6 +111,11 @@ namespace ElektronikaShop.Pages
                 .Take(10)
                 .ToList();
         }
+
+        private void CategoriesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+
+        }
     }
 
     public class CategoryStatisticsViewModel

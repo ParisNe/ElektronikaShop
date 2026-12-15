@@ -145,5 +145,10 @@ namespace ElektronikaShop.Pages
         {
             MessageTextBlock.Text = message;
         }
+
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+
+        }
     }
 }

@@ -2,208 +2,350 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Style TargetType="Page">
-        <Setter Property="Background"
-                Value="{DynamicResource PageBrush}"/>
-    </Style>
+    <!-- Окно -->
 
     <Style TargetType="Window">
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
-
-        <Setter Property="Background"
-                Value="{DynamicResource WindowBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource WindowBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     </Style>
+
+    <!-- Страницы -->
+
+    <Style TargetType="Page">
+        <Setter Property="Background" Value="{DynamicResource PageBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+    </Style>
+
+    <!-- Обычный текст -->
 
     <Style TargetType="TextBlock">
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+
+    <!-- Заголовок страницы -->
+
+    <Style x:Key="PageTitleStyle"
+           TargetType="TextBlock"
+           BasedOn="{StaticResource {x:Type TextBlock}}">
+
+        <Setter Property="FontSize" Value="26"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+
+    </Style>
+
+    <!-- Заголовок раздела -->
+
+    <Style x:Key="SectionTitleStyle"
+           TargetType="TextBlock"
+           BasedOn="{StaticResource {x:Type TextBlock}}">
+
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+
+    </Style>
+
+    <!-- Дополнительный текст -->
+
+    <Style x:Key="SecondaryTextStyle"
+           TargetType="TextBlock"
+           BasedOn="{StaticResource {x:Type TextBlock}}">
 
         <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
+                Value="{DynamicResource SecondaryTextBrush}"/>
+
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+
     </Style>
+
+    <!-- Кнопки -->
 
     <Style TargetType="Button">
-        <Setter Property="Background"
-            Value="{DynamicResource PrimaryBrush}"/>
 
-        <Setter Property="Foreground"
-            Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="MinWidth" Value="80"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
 
-        <Setter Property="FontFamily"
-            Value="Open Sans"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
 
-        <Setter Property="FontSize"
-            Value="14"/>
+                    <Border x:Name="ButtonBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="5"
+                            Padding="{TemplateBinding Padding}">
 
-        <Setter Property="Height"
-            Value="38"/>
+                        <ContentPresenter
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            RecognizesAccessKey="True"/>
 
-        <Setter Property="MinWidth"
-            Value="110"/>
+                    </Border>
 
-        <Setter Property="Margin"
-            Value="6"/>
+                    <ControlTemplate.Triggers>
 
-        <Setter Property="Padding"
-            Value="12,5"/>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ButtonBorder"
+                                    Property="Opacity"
+                                    Value="0.85"/>
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="ButtonBorder"
+                                    Property="Opacity"
+                                    Value="0.7"/>
+                        </Trigger>
+
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="ButtonBorder"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource SecondaryTextBrush}"/>
+                            <Setter TargetName="ButtonBorder"
+                                    Property="BorderThickness"
+                                    Value="1"/>
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+
+                    </ControlTemplate.Triggers>
+
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+
     </Style>
+
+    <!-- Второстепенная кнопка -->
+
+    <Style x:Key="SecondaryButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource {x:Type Button}}">
+
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+
+    </Style>
+
+    <!-- Кнопка удаления -->
+
+    <Style x:Key="DangerButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource SecondaryButtonStyle}">
+
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+
+    </Style>
+
+    <!-- Поля ввода -->
 
     <Style TargetType="TextBox">
-        <Setter Property="Height"
-                Value="36"/>
 
-        <Setter Property="Margin"
-                Value="6"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
 
-        <Setter Property="Padding"
-                Value="10,5"/>
-
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
-
-        <Setter Property="FontSize"
-                Value="14"/>
-
-        <Setter Property="Background"
-                Value="{DynamicResource InputBrush}"/>
-
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
     </Style>
+
+    <!-- Поля пароля -->
 
     <Style TargetType="PasswordBox">
-        <Setter Property="Height"
-                Value="36"/>
 
-        <Setter Property="Margin"
-                Value="6"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
 
-        <Setter Property="Padding"
-                Value="10,5"/>
-
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
-
-        <Setter Property="FontSize"
-                Value="14"/>
-
-        <Setter Property="Background"
-                Value="{DynamicResource InputBrush}"/>
-
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
     </Style>
+
+    <!-- Выпадающие списки -->
 
     <Style TargetType="ComboBox">
-        <Setter Property="Height"
-                Value="36"/>
 
-        <Setter Property="Margin"
-                Value="6"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Padding" Value="8,5"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
 
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
-
-        <Setter Property="FontSize"
-                Value="14"/>
-
-        <Setter Property="Background"
-                Value="{DynamicResource InputBrush}"/>
-
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
-    </Style>
-
-    <Style TargetType="DataGrid">
-        <Setter Property="Margin"
-                Value="10"/>
-
-        <Setter Property="FontFamily"
-                Value="Open Sans"/>
-
-        <Setter Property="Background"
-                Value="{DynamicResource SurfaceBrush}"/>
-
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
-
-        <Setter Property="GridLinesVisibility"
-                Value="Horizontal"/>
-    </Style>
-
-    <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background"
-            Value="{DynamicResource TableHeaderBrush}"/>
-
-        <Setter Property="Foreground"
-            Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="FontWeight"
-            Value="Bold"/>
-
-        <Setter Property="FontFamily"
-            Value="Open Sans"/>
-
-        <Setter Property="Padding"
-            Value="8"/>
-    </Style>
-
-    <Style TargetType="GroupBox">
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
-
-        <Setter Property="Margin"
-                Value="6"/>
-    </Style>
-    <Style TargetType="DataGridRow">
-        <Setter Property="Background"
-            Value="{DynamicResource SurfaceBrush}"/>
-
-        <Setter Property="Foreground"
-            Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-            Value="{DynamicResource BorderBrush}"/>
-    </Style>
-
-    <Style TargetType="DataGridCell">
-        <Setter Property="Background"
-            Value="{DynamicResource SurfaceBrush}"/>
-
-        <Setter Property="Foreground"
-            Value="{DynamicResource TextBrush}"/>
-
-        <Setter Property="BorderBrush"
-            Value="{DynamicResource BorderBrush}"/>
-
-        <Setter Property="Padding"
-            Value="8,4"/>
     </Style>
 
     <Style TargetType="ComboBoxItem">
-        <Setter Property="Background"
-            Value="{DynamicResource InputBrush}"/>
 
-        <Setter Property="Foreground"
-            Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Padding" Value="8,6"/>
 
-        <Setter Property="Padding"
-            Value="8,5"/>
+        <Style.Triggers>
+
+            <Trigger Property="IsHighlighted" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource HoverBrush}"/>
+            </Trigger>
+
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource SelectionBrush}"/>
+            </Trigger>
+
+        </Style.Triggers>
+
     </Style>
+
+    <!-- Таблицы -->
+
+    <Style TargetType="DataGrid">
+
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="AlternatingRowBackground" Value="{DynamicResource PageBrush}"/>
+        <Setter Property="AlternationCount" Value="2"/>
+        <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="HeadersVisibility" Value="Column"/>
+        <Setter Property="MinRowHeight" Value="36"/>
+        <Setter Property="ColumnWidth" Value="*"/>
+        <Setter Property="CanUserAddRows" Value="False"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+
+    </Style>
+
+    <!-- Заголовки столбцов -->
+
+    <Style TargetType="DataGridColumnHeader">
+
+        <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+
+    </Style>
+
+    <!-- Строки таблицы -->
+
+    <Style TargetType="DataGridRow">
+
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+
+        <Style.Triggers>
+
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource HoverBrush}"/>
+            </Trigger>
+
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource SelectionBrush}"/>
+            </Trigger>
+
+        </Style.Triggers>
+
+    </Style>
+
+    <!-- Ячейки таблицы -->
+
+    <Style TargetType="DataGridCell">
+
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="8,4"/>
+
+        <Style.Triggers>
+
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource SelectionBrush}"/>
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextBrush}"/>
+            </Trigger>
+
+        </Style.Triggers>
+
+    </Style>
+
+    <!-- Группы элементов -->
+
+    <Style TargetType="GroupBox">
+
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Padding" Value="10"/>
+
+    </Style>
+
+    <!-- Флажки -->
+
+    <Style TargetType="CheckBox">
+
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+    </Style>
+
+    <!-- Панели -->
+
+    <Style x:Key="PanelStyle" TargetType="Border">
+
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Padding" Value="16"/>
+
+    </Style>
+
 </ResourceDictionary>

@@ -60,9 +60,7 @@ namespace ElektronikaShop.Pages
             }
 
             bool categoryExists =
-                Core.Context.Categories.Any(x =>
-                    x.Name == name &&
-                    x.IsActive == true);
+            Core.Context.Categories.Any(x => x.Name == name);
 
             if (categoryExists)
             {
@@ -88,33 +86,34 @@ namespace ElektronikaShop.Pages
             ShowMessage("Категория добавлена.");
         }
 
-        private void DeleteButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        private void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
-            var selectedCategory =
-                CategoriesDataGrid.SelectedItem
-                as Categories;
+            var selectedCategory = CategoriesDataGrid.SelectedItem as Categories;
 
             if (selectedCategory == null)
             {
-                ShowMessage(
-                    "Выберите категорию для удаления.");
-
+                ShowMessage("Выберите категорию для удаления.");
                 return;
             }
 
-            MessageBoxResult result =
-                MessageBox.Show(
-                    "Вы действительно хотите удалить категорию?",
-                    "Подтверждение удаления",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+            bool hasProducts = Core.Context.Products.Any(p =>
+                p.CategoryId == selectedCategory.CategoryId &&
+                p.IsActive == true);
+
+            if (hasProducts)
+            {
+                ShowMessage("Нельзя удалить категорию, содержащую активные товары.");
+                return;
+            }
+
+            MessageBoxResult result = MessageBox.Show(
+                "Вы действительно хотите удалить категорию?",
+                "Подтверждение удаления",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
 
             if (result != MessageBoxResult.Yes)
-            {
                 return;
-            }
 
             selectedCategory.IsActive = false;
 

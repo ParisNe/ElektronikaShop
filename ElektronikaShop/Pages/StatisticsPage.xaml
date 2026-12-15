@@ -110,7 +110,7 @@
 
                 <DataGrid x:Name="CategoriesDataGrid"
                           AutoGenerateColumns="False"
-                          IsReadOnly="True">
+                          IsReadOnly="True" SelectionChanged="CategoriesDataGrid_SelectionChanged">
 
                     <DataGrid.Columns>
 

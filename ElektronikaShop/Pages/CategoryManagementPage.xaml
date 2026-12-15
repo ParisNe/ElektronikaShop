@@ -101,7 +101,6 @@
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
                   SelectionMode="Single"
-                  SelectionChanged="CategoriesDataGrid_SelectionChanged"
                   Background="{DynamicResource SurfaceBrush}"
                   Foreground="{DynamicResource TextBrush}"
                   BorderBrush="{DynamicResource BorderBrush}"

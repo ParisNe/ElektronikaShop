@@ -36,7 +36,7 @@
                      Width="280"
                      Height="36"
                      Margin="6"
-                     ToolTip="Введите логин, ФИО или email"/>
+                     ToolTip="Введите логин, ФИО или email" TextChanged="SearchTextBox_TextChanged"/>
 
             <Button Content="Найти"
                     Width="110"
