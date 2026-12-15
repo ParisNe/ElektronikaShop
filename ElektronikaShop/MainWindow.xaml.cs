@@ -1,61 +1,103 @@
 ﻿using ElektronikaShop.Pages;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace ElektronikaShop
 {
-    /// <summary>
-    /// Логика взаимодействия для MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
         private bool _isDarkTheme = false;
+
+        private DispatcherTimer _timer;
+
         public MainWindow()
         {
             InitializeComponent();
 
             MainFrame.Navigate(new AuthPage(this));
-
         }
 
-        private void Window_Loaded(object sender, RoutedEventArgs e)
+        // Загрузка главного окна
+
+        private void Window_Loaded(
+            object sender, RoutedEventArgs e)
         {
-            var timer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(1)
-            };
+            DateTimeNow.Text =
+                DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss");
 
-            timer.Tick += (s, args) =>
-            {
-                DateTimeNow.Text =
-                    DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss");
-            };
+            if (_timer != null)
+                return;
 
-            timer.Start();
+            _timer = new DispatcherTimer();
+
+            _timer.Interval = TimeSpan.FromSeconds(1);
+
+            _timer.Tick += Timer_Tick;
+
+            _timer.Start();
         }
+
+        // Обновление даты и времени
+
+        private void Timer_Tick(
+            object sender, EventArgs e)
+        {
+            DateTimeNow.Text =
+                DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss");
+        }
+
+        // Открытие страницы
 
         public void OpenPage(object page, string title)
         {
+            Page currentPage = page as Page;
+
+            if (currentPage != null)
+            {
+                currentPage.Title = title;
+            }
+
             PageTitle.Text = title;
-            BackButton.Visibility = Visibility.Visible;
+
             MainFrame.Navigate(page);
         }
 
-        private void BackButton_Click(object sender, RoutedEventArgs e)
+        // Обновление навигации
+
+        private void MainFrame_Navigated(
+            object sender, NavigationEventArgs e)
+        {
+            Page page = e.Content as Page;
+
+            if (page is AuthPage)
+            {
+                PageTitle.Text = "Авторизация";
+
+                // Убираем историю переходов после выхода
+
+                while (MainFrame.RemoveBackEntry() != null)
+                {
+                }
+            }
+            else if (page != null &&
+                     !string.IsNullOrWhiteSpace(page.Title))
+            {
+                PageTitle.Text = page.Title;
+            }
+
+            BackButton.Visibility = MainFrame.CanGoBack
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        // Возвращение на предыдущую страницу
+
+        private void BackButton_Click(
+            object sender, RoutedEventArgs e)
         {
             if (MainFrame.CanGoBack)
             {
@@ -63,64 +105,88 @@ namespace ElektronikaShop
             }
         }
 
-        private void ThemeButton_Click(object sender, RoutedEventArgs e)
+        // Переключение темы
+
+        private void ThemeButton_Click(
+            object sender, RoutedEventArgs e)
         {
-{                _isDarkTheme = !_isDarkTheme;
+            bool newDarkTheme = !_isDarkTheme;
 
-                string themeUri;
+            string themeUri = newDarkTheme
+                ? "/ElektronikaShop;component/Resources/DarkTheme.xaml"
+                : "/ElektronikaShop;component/Resources/LightTheme.xaml";
 
-                if (_isDarkTheme)
+            var newTheme = new ResourceDictionary
+            {
+                Source = new Uri(
+                    themeUri,
+                    UriKind.Relative)
+            };
+
+            var dictionaries =
+                Application.Current.Resources.MergedDictionaries;
+
+            int themeIndex = -1;
+
+            for (int i = 0; i < dictionaries.Count; i++)
+            {
+                string source = dictionaries[i].Source == null
+                    ? ""
+                    : dictionaries[i].Source.ToString();
+
+                if (source.EndsWith("LightTheme.xaml",
+                        StringComparison.OrdinalIgnoreCase) ||
+                    source.EndsWith("DarkTheme.xaml",
+                        StringComparison.OrdinalIgnoreCase))
                 {
-                    themeUri =
-                        "Resources/DarkTheme.xaml";
-                }
-                else
-                {
-                    themeUri =
-                        "Resources/LightTheme.xaml";
-                }
-
-                var newTheme =
-                    new ResourceDictionary
-                    {
-                        Source = new Uri(
-                            themeUri,
-                            UriKind.Relative)
-                    };
-
-                var dictionaries =
-                    Application.Current.Resources
-                    .MergedDictionaries;
-
-                if (dictionaries.Count > 1)
-                {
-                    dictionaries[1] = newTheme;
-                }
-                else
-                {
-                    dictionaries.Add(newTheme);
+                    themeIndex = i;
+                    break;
                 }
             }
+
+            if (themeIndex >= 0)
+            {
+                dictionaries[themeIndex] = newTheme;
+            }
+            else
+            {
+                dictionaries.Add(newTheme);
+            }
+
+            _isDarkTheme = newDarkTheme;
+
+            ThemeButton.Content = _isDarkTheme
+                ? "Светлая тема"
+                : "Тёмная тема";
         }
 
-        private void ExitButton_Click(object sender, RoutedEventArgs e)
+        // Кнопка выхода
+
+        private void ExitButton_Click(
+            object sender, RoutedEventArgs e)
         {
             Close();
         }
 
-        private void Window_Closing(
-            object sender,
-            CancelEventArgs e)
-        {
-            MessageBoxResult result = MessageBox.Show(
-                "Вы действительно хотите выйти?",
-                "Подтверждение выхода",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+        // Подтверждение закрытия приложения
 
-            if (result == MessageBoxResult.No)
+        private void Window_Closing(
+            object sender, CancelEventArgs e)
+        {
+            bool result = DialogWindow.Confirm(
+                "Вы действительно хотите выйти из приложения?",
+                "Подтверждение выхода",
+                "Выйти");
+
+            if (!result)
             {
                 e.Cancel = true;
+                return;
+            }
+
+            if (_timer != null)
+            {
+                _timer.Stop();
             }
         }
     }
