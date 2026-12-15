@@ -1,148 +1,257 @@
 ﻿using ElektronikaShop.Services;
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace ElektronikaShop.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для RegisterPage.xaml
-    /// </summary>
     public partial class RegisterPage : Page
     {
-        
-            private readonly MainWindow _mainWindow;
+        private readonly MainWindow _mainWindow;
 
-            public RegisterPage(MainWindow mainWindow)
+        public RegisterPage(MainWindow mainWindow)
+        {
+            InitializeComponent();
+
+            _mainWindow = mainWindow;
+
+            Loaded += (sender, e) => FioTextBox.Focus();
+        }
+
+        // Регистрация пользователя
+
+        private void RegisterButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            MessageTextBlock.Text = "";
+
+            string login = LoginTextBox.Text.Trim();
+            string password = PasswordBox.Password;
+            string repeatPassword = RepeatPasswordBox.Password;
+
+            string fio = FioTextBox.Text.Trim();
+            string email = EmailTextBox.Text.Trim();
+            string phone = PhoneTextBox.Text.Trim();
+
+            // Проверка заполнения полей
+
+            if (string.IsNullOrWhiteSpace(fio))
             {
-                InitializeComponent();
-
-                _mainWindow = mainWindow;
+                ShowError("Введите ФИО.");
+                FioTextBox.Focus();
+                return;
             }
 
-            private void RegisterButton_Click(
-                object sender,
-                RoutedEventArgs e)
+            if (string.IsNullOrWhiteSpace(email))
             {
-                string login = LoginTextBox.Text.Trim();
-                string password = PasswordBox.Password;
-                string repeatPassword =
-                    RepeatPasswordBox.Password;
+                ShowError("Введите электронную почту.");
+                EmailTextBox.Focus();
+                return;
+            }
 
-                string fio = FioTextBox.Text.Trim();
-                string email = EmailTextBox.Text.Trim();
-                string phone = PhoneTextBox.Text.Trim();
-                string address = AddressTextBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(phone))
+            {
+                ShowError("Введите номер телефона.");
+                PhoneTextBox.Focus();
+                return;
+            }
 
-                if (string.IsNullOrWhiteSpace(login) ||
-                    string.IsNullOrWhiteSpace(password) ||
-                    string.IsNullOrWhiteSpace(fio) ||
-                    string.IsNullOrWhiteSpace(email) ||
-                    string.IsNullOrWhiteSpace(phone) ||
-                    string.IsNullOrWhiteSpace(address))
-                {
-                    ShowError("Заполните все поля.");
-                    return;
-                }
+            if (string.IsNullOrWhiteSpace(login))
+            {
+                ShowError("Введите логин.");
+                LoginTextBox.Focus();
+                return;
+            }
 
-                if (login.Length < 4)
-                {
-                    ShowError(
-                        "Логин должен содержать минимум 4 символа.");
-                    return;
-                }
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                ShowError("Введите пароль.");
+                PasswordBox.Focus();
+                return;
+            }
 
-                if (password.Length < 8)
-                {
-                    ShowError(
-                        "Пароль должен содержать минимум 8 символов.");
-                    return;
-                }
+            if (string.IsNullOrWhiteSpace(repeatPassword))
+            {
+                ShowError("Повторите пароль.");
+                RepeatPasswordBox.Focus();
+                return;
+            }
 
-                if (password != repeatPassword)
-                {
-                    ShowError("Пароли не совпадают.");
-                    return;
-                }
+            // Проверка электронной почты
 
-                if (!Regex.IsMatch(
-                        email,
-                        @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
-                {
-                    ShowError("Введите корректный email.");
-                    return;
-                }
+            if (!Regex.IsMatch(
+                email,
+                @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            {
+                ShowError("Введите корректную электронную почту.");
+                EmailTextBox.Focus();
+                return;
+            }
 
-                var existingLogin = Core.Context.Users
-                    .FirstOrDefault(x => x.Login == login);
+            // Проверка номера телефона
 
-                if (existingLogin != null)
+            if (!Regex.IsMatch(
+                phone,
+                @"^\+?[0-9\s()-]+$"))
+            {
+                ShowError("Введите корректный номер телефона.");
+                PhoneTextBox.Focus();
+                return;
+            }
+
+            string phoneDigits = Regex.Replace(
+                phone, @"\D", "");
+
+            if (phoneDigits.Length < 10 ||
+                phoneDigits.Length > 15)
+            {
+                ShowError("Номер телефона должен содержать от 10 до 15 цифр.");
+                PhoneTextBox.Focus();
+                return;
+            }
+
+            // Проверка логина
+
+            if (login.Length < 4)
+            {
+                ShowError("Логин должен содержать минимум 4 символа.");
+                LoginTextBox.Focus();
+                return;
+            }
+
+            if (login.Any(char.IsWhiteSpace))
+            {
+                ShowError("Логин не должен содержать пробелы.");
+                LoginTextBox.Focus();
+                return;
+            }
+
+            // Проверка пароля
+
+            if (password.Length < 8)
+            {
+                ShowError("Пароль должен содержать минимум 8 символов.");
+                PasswordBox.Focus();
+                return;
+            }
+
+            if (password != repeatPassword)
+            {
+                ShowError("Пароли не совпадают.");
+                RepeatPasswordBox.Clear();
+                RepeatPasswordBox.Focus();
+                return;
+            }
+
+            Users user = null;
+
+            try
+            {
+                // Проверка уникальности логина
+
+                bool loginExists = Core.Context.Users
+                    .Any(x => x.Login == login);
+
+                if (loginExists)
                 {
                     ShowError("Такой логин уже существует.");
+                    LoginTextBox.Focus();
                     return;
                 }
 
-                var existingEmail = Core.Context.Users
-                    .FirstOrDefault(x => x.Email == email);
+                // Проверка уникальности почты
 
-                if (existingEmail != null)
+                bool emailExists = Core.Context.Users
+                    .Any(x => x.Email == email);
+
+                if (emailExists)
                 {
-                    ShowError("Такой email уже существует.");
+                    ShowError("Такая электронная почта уже используется.");
+                    EmailTextBox.Focus();
                     return;
                 }
 
-                var user = new Users
+                // Создание пользователя
+
+                user = new Users
                 {
                     Login = login,
-                    PasswordHash =
-                        PasswordHasher.Hash(password),
+                    PasswordHash = PasswordHasher.Hash(password),
                     Role = "Пользователь",
                     Fio = fio,
                     Email = email,
                     Phone = phone,
                     IsActive = true,
-                    CreatedAt = System.DateTime.Now
+                    CreatedAt = DateTime.Now
                 };
 
                 Core.Context.Users.Add(user);
+
                 Core.Context.SaveChanges();
-
-                MessageBox.Show(
-                    "Регистрация успешно завершена.",
-                    "Регистрация",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-
-                _mainWindow.OpenPage(
-                    new AuthPage(_mainWindow),
-                    "Авторизация");
             }
-
-            private void BackButton_Click(
-                object sender,
-                RoutedEventArgs e)
+            catch (Exception ex)
             {
-                _mainWindow.OpenPage(
-                    new AuthPage(_mainWindow),
-                    "Авторизация");
+                // Убираем несохранённого пользователя
+                // из контекста Entity Framework
+
+                if (user != null &&
+                    Core.Context.Entry(user).State ==
+                    System.Data.Entity.EntityState.Added)
+                {
+                    Core.Context.Entry(user).State =
+                        System.Data.Entity.EntityState.Detached;
+                }
+
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                DialogWindow.ShowMessage(
+                    "Не удалось создать аккаунт. " +
+                    "Проверьте введённые данные и подключение к базе данных.",
+                    "Ошибка регистрации",
+                    MessageBoxImage.Error);
+
+                return;
             }
 
-            private void ShowError(string message)
-            {
-                MessageTextBlock.Text = message;
-            }
-        
+            // Очистка паролей
+
+            PasswordBox.Clear();
+            RepeatPasswordBox.Clear();
+
+            // Уведомление об успешной регистрации
+
+            DialogWindow.ShowMessage(
+                "Ваш аккаунт успешно создан. Теперь вы можете войти в приложение.",
+                "Регистрация завершена",
+                MessageBoxImage.Information);
+
+            // Переход к авторизации
+
+            _mainWindow.OpenPage(
+                new AuthPage(_mainWindow),
+                "Авторизация");
+        }
+
+        // Возвращение к авторизации
+
+        private void BackButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            PasswordBox.Clear();
+            RepeatPasswordBox.Clear();
+
+            _mainWindow.OpenPage(
+                new AuthPage(_mainWindow),
+                "Авторизация");
+        }
+
+        // Вывод ошибки под формой
+
+        private void ShowError(string message)
+        {
+            MessageTextBlock.Text = message;
+        }
     }
- }
+}

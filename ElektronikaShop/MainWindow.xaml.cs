@@ -69,7 +69,7 @@ namespace ElektronikaShop
         // Обновление навигации
 
         private void MainFrame_Navigated(
-            object sender, NavigationEventArgs e)
+    object sender, NavigationEventArgs e)
         {
             Page page = e.Content as Page;
 
@@ -77,21 +77,26 @@ namespace ElektronikaShop
             {
                 PageTitle.Text = "Авторизация";
 
-                // Убираем историю переходов после выхода
-
-                while (MainFrame.RemoveBackEntry() != null)
+                // Очищаем историю, только если она существует
+                while (MainFrame.CanGoBack)
                 {
+                    MainFrame.RemoveBackEntry();
                 }
-            }
-            else if (page != null &&
-                     !string.IsNullOrWhiteSpace(page.Title))
-            {
-                PageTitle.Text = page.Title;
-            }
 
-            BackButton.Visibility = MainFrame.CanGoBack
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+                BackButton.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                if (page != null &&
+                    !string.IsNullOrWhiteSpace(page.Title))
+                {
+                    PageTitle.Text = page.Title;
+                }
+
+                BackButton.Visibility = MainFrame.CanGoBack
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
         }
 
         // Возвращение на предыдущую страницу

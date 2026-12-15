@@ -1,80 +1,133 @@
 ﻿<Page x:Class="ElektronikaShop.Pages.RegisterPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-      xmlns:local="clr-namespace:ElektronikaShop.Pages"
-      mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
       Background="{DynamicResource PageBrush}"
       Title="Регистрация">
 
-    <Grid Background="{DynamicResource PageBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="480"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        <Grid Margin="24">
 
-        <Border Grid.Column="1"
-                Padding="25"
-                Background="{DynamicResource SurfaceBrush}"
-                CornerRadius="12"
-                VerticalAlignment="Center">
+            <Border MaxWidth="420"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource PanelStyle}"
+                    Padding="28">
 
-            <StackPanel>
+                <StackPanel>
 
-                <TextBlock Text="Регистрация"
-                           FontSize="30"
-                           FontWeight="Bold"
-                           Foreground="#323B78"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,20"/>
+                    <!-- Заголовок -->
 
-                <TextBlock Text="Логин"/>
-                <TextBox x:Name="LoginTextBox"
-                         Foreground="{DynamicResource TextBrush}"
-                         ToolTip="Введите логин"/>
+                    <TextBlock Text="Создание аккаунта"
+                               Style="{StaticResource PageTitleStyle}"
+                               TextAlignment="Center"
+                               Margin="0,0,0,8"/>
 
-                <TextBlock Text="Пароль"/>
-                <PasswordBox x:Name="PasswordBox"
-                             ToolTip="Минимум 8 символов"/>
+                    <TextBlock Text="Зарегистрируйтесь в ElektronikaShop"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextAlignment="Center"
+                               Margin="0,0,0,24"/>
 
-                <TextBlock Text="Повторите пароль"/>
-                <PasswordBox x:Name="RepeatPasswordBox"/>
+                    <!-- Личные данные -->
 
-                <TextBlock Text="ФИО"/>
-                <TextBox x:Name="FioTextBox"
-                         ToolTip="Введите фамилию, имя и отчество"/>
+                    <TextBlock Text="Личные данные"
+                               Style="{StaticResource SectionTitleStyle}"/>
 
-                <TextBlock Text="Email"/>
-                <TextBox x:Name="EmailTextBox"
-                         ToolTip="example@mail.ru"/>
+                    <TextBlock Text="ФИО"
+                               Margin="4,0,4,4"/>
 
-                <TextBlock Text="Телефон"/>
-                <TextBox x:Name="PhoneTextBox"
-                         ToolTip="+7 900 000-00-00"/>
+                    <TextBox x:Name="FioTextBox"
+                             ToolTip="Введите фамилию, имя и отчество"
+                             TabIndex="0"/>
 
-                <TextBlock Text="Адрес доставки"/>
-                <TextBox x:Name="AddressTextBox"
-                         ToolTip="Введите адрес доставки"/>
+                    <TextBlock Text="Электронная почта"
+                               Margin="4,8,4,4"/>
 
-                <TextBlock x:Name="MessageTextBlock"
-                           Foreground="#E34242"
-                           TextWrapping="Wrap"
-                           Margin="6"/>
+                    <TextBox x:Name="EmailTextBox"
+                             ToolTip="example@mail.ru"
+                             TabIndex="1"/>
 
-                <Button Content="Зарегистрироваться"
-                        Height="40"
-                        Click="RegisterButton_Click"/>
+                    <TextBlock Text="Телефон"
+                               Margin="4,8,4,4"/>
 
-                <Button Content="Вернуться к авторизации"
-                        Height="40"
-                        Background="#323B78"
-                        Click="BackButton_Click"/>
+                    <TextBox x:Name="PhoneTextBox"
+                             ToolTip="+7 900 000-00-00"
+                             TabIndex="2"/>
 
-            </StackPanel>
-        </Border>
-    </Grid>
+                    <!-- Разделитель -->
+
+                    <Border Height="1"
+                            Background="{DynamicResource BorderBrush}"
+                            Margin="4,20"/>
+
+                    <!-- Данные для входа -->
+
+                    <TextBlock Text="Данные для входа"
+                               Style="{StaticResource SectionTitleStyle}"/>
+
+                    <TextBlock Text="Логин"
+                               Margin="4,0,4,4"/>
+
+                    <TextBox x:Name="LoginTextBox"
+                             ToolTip="Минимум 4 символа"
+                             TabIndex="3"/>
+
+                    <TextBlock Text="Пароль"
+                               Margin="4,8,4,4"/>
+
+                    <PasswordBox x:Name="PasswordBox"
+                                 ToolTip="Минимум 8 символов"
+                                 TabIndex="4"/>
+
+                    <TextBlock Text="Повторите пароль"
+                               Margin="4,8,4,4"/>
+
+                    <PasswordBox x:Name="RepeatPasswordBox"
+                                 TabIndex="5"/>
+
+                    <TextBlock Text="Пароль должен содержать минимум 8 символов."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               Margin="4,8,4,0"/>
+
+                    <!-- Сообщение об ошибке -->
+
+                    <TextBlock x:Name="MessageTextBlock"
+                               Foreground="{DynamicResource DangerBrush}"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               Margin="4,10,4,4"/>
+
+                    <!-- Регистрация -->
+
+                    <Button Content="Зарегистрироваться"
+                            MinHeight="42"
+                            Margin="4,12,4,4"
+                            IsDefault="True"
+                            TabIndex="6"
+                            Click="RegisterButton_Click"/>
+
+                    <Border Height="1"
+                            Background="{DynamicResource BorderBrush}"
+                            Margin="4,20"/>
+
+                    <TextBlock Text="Уже есть аккаунт?"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextAlignment="Center"
+                               Margin="0,0,0,8"/>
+
+                    <Button Content="Вернуться к авторизации"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            MinHeight="42"
+                            TabIndex="7"
+                            Click="BackButton_Click"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </Grid>
+
+    </ScrollViewer>
+
 </Page>

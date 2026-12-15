@@ -1,73 +1,120 @@
 ﻿<Page x:Class="ElektronikaShop.Pages.AdminDashboardPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-      xmlns:local="clr-namespace:ElektronikaShop.Pages"
-      mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
+      Background="{DynamicResource PageBrush}"
       Title="Панель администратора">
 
-    <Grid Background="{DynamicResource PageBrush}"
-          Margin="30">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel>
+        <StackPanel Margin="24">
 
             <TextBlock Text="Панель администратора"
-                       FontSize="30"
-                       FontWeight="Bold"
-                       Foreground="#323B78"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,30"/>
+                       Style="{StaticResource PageTitleStyle}"/>
 
-            <UniformGrid Columns="2"
-                         Rows="3"
-                         HorizontalAlignment="Center">
+            <TextBlock Text="Управление интернет-магазином электроники"
+                       Style="{StaticResource SecondaryTextStyle}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,24"/>
 
-                <Button Content="Товары"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="ProductsButton_Click"/>
+            <!-- Управление каталогом -->
 
-                <Button Content="Категории"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="CategoriesButton_Click"/>
+            <Border Style="{StaticResource PanelStyle}"
+                    Margin="0,0,0,16">
 
-                <Button Content="Заказы"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="OrdersButton_Click"/>
+                <StackPanel>
 
-                <Button Content="Пользователи"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="UsersButton_Click"/>
+                    <TextBlock Text="Каталог"
+                               Style="{StaticResource SectionTitleStyle}"/>
 
-                <Button Content="Графики"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="StatisticsButton_Click"/>
+                    <TextBlock Text="Управление ассортиментом магазина"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               Margin="0,0,0,12"/>
 
-                <Button Content="Отчеты"
-                        Width="250"
-                        Height="80"
-                        Margin="10"
-                        Click="ReportsButton_Click"/>
+                    <WrapPanel>
 
-            </UniformGrid>
+                        <Button Content="Товары"
+                                Width="210"
+                                Height="65"
+                                Click="ProductsButton_Click"/>
 
-            <TextBlock x:Name="MessageTextBlock"
-                       Foreground="#0198AF"
-                       FontSize="16"
-                       HorizontalAlignment="Center"
-                       Margin="10"/>
+                        <Button Content="Категории"
+                                Width="210"
+                                Height="65"
+                                Click="CategoriesButton_Click"/>
+
+                    </WrapPanel>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Управление магазином -->
+
+            <Border Style="{StaticResource PanelStyle}"
+                    Margin="0,0,0,16">
+
+                <StackPanel>
+
+                    <TextBlock Text="Управление магазином"
+                               Style="{StaticResource SectionTitleStyle}"/>
+
+                    <TextBlock Text="Работа с заказами и покупателями"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               Margin="0,0,0,12"/>
+
+                    <WrapPanel>
+
+                        <Button Content="Заказы"
+                                Width="210"
+                                Height="65"
+                                Click="OrdersButton_Click"/>
+
+                        <Button Content="Пользователи"
+                                Width="210"
+                                Height="65"
+                                Click="UsersButton_Click"/>
+
+                    </WrapPanel>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Аналитика -->
+
+            <Border Style="{StaticResource PanelStyle}">
+
+                <StackPanel>
+
+                    <TextBlock Text="Аналитика"
+                               Style="{StaticResource SectionTitleStyle}"/>
+
+                    <TextBlock Text="Просмотр статистики и формирование отчётов"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12"/>
+
+                    <WrapPanel>
+
+                        <Button Content="Статистика"
+                                Width="210"
+                                Height="65"
+                                Click="StatisticsButton_Click"/>
+
+                        <Button Content="Отчёты"
+                                Width="210"
+                                Height="65"
+                                Click="ReportsButton_Click"/>
+
+                    </WrapPanel>
+
+                </StackPanel>
+
+            </Border>
 
         </StackPanel>
-    </Grid>
+
+    </ScrollViewer>
+
 </Page>

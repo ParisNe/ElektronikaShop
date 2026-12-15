@@ -1,4 +1,5 @@
 ﻿using ElektronikaShop.Services;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,7 +11,7 @@ namespace ElektronikaShop.Pages
         private readonly MainWindow _mainWindow;
 
         private readonly CaptchaService _captchaService =
-    new CaptchaService();
+            new CaptchaService();
 
         private int _failedAttempts = 0;
 
@@ -20,120 +21,182 @@ namespace ElektronikaShop.Pages
 
             _mainWindow = mainWindow;
 
+            Loaded += (sender, e) => LoginTextBox.Focus();
         }
 
+        // Авторизация
+
         private void LoginButton_Click(
-            object sender,
-    RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
+            ErrorTextBlock.Text = "";
+
             string login = LoginTextBox.Text.Trim();
             string password = PasswordBox.Password;
+
+            // Проверка заполнения полей
 
             if (string.IsNullOrWhiteSpace(login))
             {
                 ErrorTextBlock.Text = "Введите логин.";
+
+                LoginTextBox.Focus();
+
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(password))
             {
                 ErrorTextBlock.Text = "Введите пароль.";
+
+                PasswordBox.Focus();
+
                 return;
             }
 
+            // Проверка капчи
+
             if (_failedAttempts >= 3)
             {
-                bool captchaCorrect =
-                    _captchaService.Check(
-                        CaptchaTextBox.Text);
-
-                if (!captchaCorrect)
+                if (!_captchaService.Check(
+                    CaptchaTextBox.Text.Trim()))
                 {
                     ErrorTextBlock.Text =
-                        "Неверно введена капча.";
+                        "Неверно введён проверочный код.";
 
-                    _captchaService.Generate();
+                    GenerateCaptcha();
 
-                    CaptchaCodeTextBlock.Text =
-                        _captchaService.CurrentCode;
-
-                    CaptchaTextBox.Clear();
+                    CaptchaTextBox.Focus();
 
                     return;
                 }
             }
 
-            var user = Core.Context.Users
-                .FirstOrDefault(x =>
-                    x.Login == login &&
-                    x.IsActive == true);
-
-            if (user == null ||
-                !PasswordHasher.Verify(
-                    password,
-                    user.PasswordHash))
+            try
             {
-                _failedAttempts++;
+                // Поиск активного пользователя
 
-                ErrorTextBlock.Text =
-                    "Неверный логин или пароль.";
+                var user = Core.Context.Users
+                    .FirstOrDefault(x =>
+                        x.Login == login &&
+                        x.IsActive == true);
 
-                if (_failedAttempts >= 3)
+                // Проверка пароля
+
+                if (user == null ||
+                    !PasswordHasher.Verify(
+                        password,
+                        user.PasswordHash))
                 {
-                    CaptchaPanel.Visibility =
-                        Visibility.Visible;
+                    _failedAttempts++;
 
-                    _captchaService.Generate();
+                    ErrorTextBlock.Text =
+                        "Неверный логин или пароль.";
 
-                    CaptchaCodeTextBlock.Text =
-                        _captchaService.CurrentCode;
+                    PasswordBox.Clear();
 
-                    CaptchaTextBox.Clear();
+                    if (_failedAttempts >= 3)
+                    {
+                        CaptchaPanel.Visibility =
+                            Visibility.Visible;
+
+                        GenerateCaptcha();
+                    }
+
+                    PasswordBox.Focus();
+
+                    return;
                 }
 
-                return;
+                // Проверка роли
+
+                if (user.Role != "Пользователь" &&
+                    user.Role != "Администратор")
+                {
+                    DialogWindow.ShowMessage(
+                        "Для вашей учётной записи указана неизвестная роль.",
+                        "Ошибка авторизации",
+                        MessageBoxImage.Warning);
+
+                    return;
+                }
+
+                // Успешная авторизация
+
+                _failedAttempts = 0;
+
+                CaptchaPanel.Visibility =
+                    Visibility.Collapsed;
+
+                ErrorTextBlock.Text = "";
+
+                PasswordBox.Clear();
+
+                CaptchaTextBox.Clear();
+
+                // Открытие каталога
+
+                if (user.Role == "Пользователь")
+                {
+                    _mainWindow.OpenPage(
+                        new CatalogPage(
+                            _mainWindow,
+                            user.UserId),
+                        "Каталог товаров");
+
+                    return;
+                }
+
+                // Открытие панели администратора
+
+                if (user.Role == "Администратор")
+                {
+                    _mainWindow.OpenPage(
+                        new AdminDashboardPage(_mainWindow),
+                        "Панель администратора");
+                }
             }
-
-            _failedAttempts = 0;
-
-            CaptchaPanel.Visibility =
-                Visibility.Collapsed;
-
-            ErrorTextBlock.Text = "";
-
-            if (user.Role == "Пользователь")
+            catch (Exception ex)
             {
-                _mainWindow.OpenPage(
-                new CatalogPage(
-                    _mainWindow,
-                    user.UserId),
-                "Каталог товаров");
+                System.Diagnostics.Debug.WriteLine(ex);
 
-                return;
-            }
-
-            if (user.Role == "Администратор")
-            {
-                _mainWindow.OpenPage(
-                    new AdminDashboardPage(_mainWindow),
-                    "Панель администратора");
-
-                return;
-            }
-            else
-            {
-                MessageBox.Show(
-                    "Вы вошли как пользователь.",
-                    "Авторизация",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DialogWindow.ShowMessage(
+                    "Не удалось выполнить вход. " +
+                    "Попробуйте ещё раз или проверьте подключение к базе данных.",
+                    "Ошибка авторизации",
+                    MessageBoxImage.Error);
             }
         }
 
-        private void RegisterButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        // Генерация нового проверочного кода
+
+        private void GenerateCaptcha()
         {
+            _captchaService.Generate();
+
+            CaptchaCodeTextBlock.Text =
+                _captchaService.CurrentCode;
+
+            CaptchaTextBox.Clear();
+        }
+
+        // Обновление капчи
+
+        private void RefreshCaptcha_Click(
+            object sender, RoutedEventArgs e)
+        {
+            GenerateCaptcha();
+
+            CaptchaTextBox.Focus();
+        }
+
+        // Переход к регистрации
+
+        private void RegisterButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            PasswordBox.Clear();
+
             _mainWindow.OpenPage(
                 new RegisterPage(_mainWindow),
                 "Регистрация");
