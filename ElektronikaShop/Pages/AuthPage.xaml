@@ -18,7 +18,7 @@
                 <StackPanel>
 
                     <!-- Заголовок -->
-
+                
                     <TextBlock Text="Вход в аккаунт"
                                Style="{StaticResource PageTitleStyle}"
                                TextAlignment="Center"
