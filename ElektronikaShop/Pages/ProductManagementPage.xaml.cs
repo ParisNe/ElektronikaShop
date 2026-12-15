@@ -15,6 +15,31 @@ namespace ElektronikaShop.Pages
 
         private string _imagePath;
 
+        // Просмотр и модерация отзывов
+
+        private void ReviewsButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            var product = ProductsDataGrid.SelectedItem as Products;
+
+            if (product == null)
+            {
+                DialogWindow.ShowMessage(
+                    "Выберите товар для просмотра отзывов.",
+                    "Отзывы",
+                    MessageBoxImage.Warning);
+
+                return;
+            }
+
+            var window = new ReviewsWindow(product.ProductId);
+
+            window.Owner = _mainWindow;
+
+            window.ShowDialog();
+        }
+
         public ProductManagementPage(MainWindow mainWindow)
         {
             InitializeComponent();

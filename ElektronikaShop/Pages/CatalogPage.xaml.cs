@@ -120,7 +120,17 @@ namespace ElektronikaShop.Pages
 
                      Price = product.Price,
 
-                     StockQuantity = product.StockQuantity
+                     StockQuantity = product.StockQuantity,
+
+                     // Средняя оценка товара
+
+                     AverageRating = product.Reviews
+                         .Average(r => (double?)r.Rating) ?? 0,
+
+                     // Количество отзывов
+
+                     ReviewsCount = product.Reviews.Count()
+
                  })
                 .OrderBy(x => x.Name)
                 .ToList();
@@ -215,16 +225,30 @@ namespace ElektronikaShop.Pages
             switch (SortComboBox.SelectedIndex)
             {
                 case 1:
+
                     result = result.OrderBy(x => x.Price);
+
                     break;
 
                 case 2:
-                    result = result.OrderByDescending(
-                        x => x.Price);
+
+                    result = result.OrderByDescending(x => x.Price);
+
                     break;
 
                 case 3:
+
                     result = result.OrderBy(x => x.Name);
+
+                    break;
+
+                case 4:
+
+                    result = result
+                        .OrderByDescending(x => x.AverageRating)
+                        .ThenByDescending(x => x.ReviewsCount)
+                        .ThenBy(x => x.Name);
+
                     break;
             }
 
@@ -318,6 +342,29 @@ namespace ElektronikaShop.Pages
                 product.Name);
         }
 
+        // Просмотр отзывов о товаре
+
+        private void ReviewsButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            var button = sender as Button;
+
+            var product = button?.Tag as ProductViewModel;
+
+            if (product == null)
+                return;
+
+            var window = new ReviewsWindow(product.ProductId);
+
+            window.Owner = _mainWindow;
+
+            window.ShowDialog();
+
+            // Обновление рейтинга после закрытия окна
+
+            RefreshCatalog();
+        }
         // Добавление товара в корзину
 
         private void AddToCartButton_Click(
@@ -554,6 +601,29 @@ namespace ElektronikaShop.Pages
         public int StockQuantity { get; set; }
 
         public BitmapImage ProductImage { get; set; }
+
+        // Средний рейтинг товара
+
+        public double AverageRating { get; set; }
+
+        // Количество отзывов
+
+        public int ReviewsCount { get; set; }
+
+        // Отображение рейтинга
+
+        public string RatingText
+        {
+            get
+            {
+                if (ReviewsCount == 0)
+                {
+                    return "Нет отзывов";
+                }
+
+                return $"{AverageRating:F1} ({ReviewsCount})";
+            }
+        }
 
         public bool IsInStock
         {

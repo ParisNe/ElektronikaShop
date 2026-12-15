@@ -122,15 +122,19 @@
 
             <WrapPanel HorizontalAlignment="Right">
 
+                <Button Content="Отзывы"
+            Style="{StaticResource SecondaryButtonStyle}"
+            Click="ReviewsButton_Click"/>
+
                 <Button Content="Обновить"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Click="RefreshButton_Click"/>
+            Style="{StaticResource SecondaryButtonStyle}"
+            Click="RefreshButton_Click"/>
 
                 <Button x:Name="DeleteButton"
-                        Content="Удалить"
-                        Style="{StaticResource DangerButtonStyle}"
-                        IsEnabled="False"
-                        Click="DeleteButton_Click"/>
+            Content="Удалить"
+            Style="{StaticResource DangerButtonStyle}"
+            IsEnabled="False"
+            Click="DeleteButton_Click"/>
 
             </WrapPanel>
 

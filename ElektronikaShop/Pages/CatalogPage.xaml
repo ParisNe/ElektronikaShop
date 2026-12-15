@@ -73,6 +73,7 @@
                                 <ComboBoxItem Content="Сначала дешевле"/>
                                 <ComboBoxItem Content="Сначала дороже"/>
                                 <ComboBoxItem Content="По названию"/>
+                                <ComboBoxItem Content="По рейтингу"/>
 
                             </ComboBox>
 
@@ -172,7 +173,24 @@
 
                                 <TextBlock Text="{Binding Brand}"
                                            Style="{StaticResource SecondaryTextStyle}"/>
+                                <!-- Рейтинг товара -->
 
+                                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,8,0,0">
+
+                                                            <TextBlock Text="★"
+                                       FontFamily="Segoe UI Symbol"
+                                       Foreground="#D99B20"
+                                       FontSize="19"
+                                       VerticalAlignment="Center"/>
+
+                                                            <TextBlock Text="{Binding RatingText}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Margin="5,0,0,0"/>
+
+                                        </StackPanel>
                                 <TextBlock Text="{Binding Price, StringFormat={}{0:N2} ₽}"
                                            FontSize="22"
                                            FontWeight="SemiBold"
@@ -186,7 +204,10 @@
                                         Style="{StaticResource SecondaryButtonStyle}"
                                         Tag="{Binding}"
                                         Click="DetailsButton_Click"/>
-
+                                <Button Content="Отзывы"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Tag="{Binding}"
+                                        Click="ReviewsButton_Click"/>
                                 <Button Content="В корзину"
                                         Tag="{Binding}"
                                         IsEnabled="{Binding IsInStock}"
