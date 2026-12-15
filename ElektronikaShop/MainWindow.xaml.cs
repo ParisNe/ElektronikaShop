@@ -14,6 +14,24 @@ namespace ElektronikaShop
 
         private DispatcherTimer _timer;
 
+        // Отображение информации о пользователе
+        public void SetUserInfo(string login, string role)
+        {
+            UserNameTextBlock.Text = login;
+            UserRoleTextBlock.Text = role;
+
+            UserInfoPanel.Visibility = Visibility.Visible;
+        }
+
+        // Скрытие информации о пользователе
+        public void ClearUserInfo()
+        {
+            UserNameTextBlock.Text = "";
+            UserRoleTextBlock.Text = "";
+
+            UserInfoPanel.Visibility = Visibility.Collapsed;
+        }
+
         public MainWindow()
         {
             InitializeComponent();
@@ -75,6 +93,7 @@ namespace ElektronikaShop
 
             if (page is AuthPage)
             {
+                ClearUserInfo();
                 PageTitle.Text = "Авторизация";
 
                 // Очищаем историю, только если она существует

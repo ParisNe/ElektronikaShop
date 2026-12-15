@@ -10,439 +10,445 @@ namespace ElektronikaShop.Pages
 {
     public partial class OrderManagementPage : Page
     {
-        private readonly MainWindow _mainWindow;
+        private readonly MainWindow _window;
 
-        private List<Orders> _allOrders =
-            new List<Orders>();
+        private List<Orders> _orders = new List<Orders>();
+
+        private Orders _selected;
+
+        private bool _ready;
 
         public OrderManagementPage(MainWindow mainWindow)
         {
             InitializeComponent();
 
-            _mainWindow = mainWindow;
+            _window = mainWindow;
+        }
 
+        // Проверка прав администратора
+
+        private bool Allowed(DB_ElektronikaShopEntities db)
+        {
+            int? id = AuthPage.CurrentUserId;
+
+            return id.HasValue && db.Users.Any(u =>
+                u.UserId == id.Value &&
+                u.IsActive == true &&
+                u.Role == "Администратор");
+        }
+
+        private void OnPageLoaded(
+            object sender,
+            RoutedEventArgs e)
+        {
             LoadOrders();
         }
 
-        // Загрузка заказов
+        // Загрузка всех заказов
 
-        private void LoadOrders()
+        private void LoadOrders(int? selectId = null)
         {
+            _ready = false;
+
+            _selected = null;
+
+            Details.Visibility = Visibility.Collapsed;
+
+            OrdersDataGrid.ItemsSource = null;
+
+            OrdersCountTextBlock.Text = "";
+            MessageTextBlock.Text = "";
+
             try
             {
-                _allOrders = Core.Context.Orders
-                    .AsNoTracking()
-                    .OrderByDescending(x => x.CreatedAt)
-                    .ToList();
+                using (var db = new DB_ElektronikaShopEntities())
+                {
+                    if (!Allowed(db))
+                    {
+                        _orders.Clear();
 
-                ApplyFilters();
+                        DialogWindow.ShowMessage(
+                            "Войдите в аккаунт повторно.",
+                            "Доступ ограничен");
+
+                        _window.OpenPage(
+                            new AuthPage(_window),
+                            "Авторизация");
+
+                        return;
+                    }
+
+                    _orders = db.Orders
+                        .AsNoTracking()
+                        .OrderByDescending(o => o.CreatedAt)
+                        .ThenByDescending(o => o.OrderId)
+                        .ToList();
+                }
+
+                _ready = true;
+
+                Filter(selectId);
             }
             catch (Exception ex)
             {
-                ShowDatabaseError(ex);
+                Error(ex, "Не удалось загрузить список заказов.");
             }
         }
 
         // Поиск и фильтрация
 
-        private void ApplyFilters()
+        private void Filter(int? selectId = null)
         {
-            if (OrdersDataGrid == null ||
-                SearchTextBox == null ||
-                FilterComboBox == null ||
-                MessageTextBlock == null)
-            {
+            if (!_ready)
                 return;
-            }
 
-            string search =
-                SearchTextBox.Text.Trim().ToLower();
+            _selected = null;
 
-            var result = _allOrders.AsEnumerable();
+            Details.Visibility = Visibility.Collapsed;
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                result = result.Where(x =>
-                    (x.OrderNumber ?? "")
-                    .ToLower().Contains(search) ||
+            string search = SearchBox.Text.Trim();
 
-                    (x.DeliveryAddress ?? "")
-                    .ToLower().Contains(search));
-            }
+            var item = StatusComboBox.SelectedItem as ComboBoxItem;
 
-            if (FilterComboBox.SelectedIndex > 0)
-            {
-                var item =
-                    FilterComboBox.SelectedItem as ComboBoxItem;
+            string status = item == null
+                ? ""
+                : item.Content.ToString();
 
-                if (item != null)
-                {
-                    string status = item.Content.ToString();
+            var result = _orders.Where(o =>
 
-                    result = result.Where(x =>
-                        x.Status == status);
-                }
-            }
+                (StatusComboBox.SelectedIndex <= 0 ||
+                 o.Status == status) &&
 
-            var orders = result.ToList();
+                ((o.OrderNumber ?? "").IndexOf(
+                    search, StringComparison.OrdinalIgnoreCase) >= 0 ||
 
-            OrdersDataGrid.ItemsSource = orders;
+                 (o.DeliveryAddress ?? "").IndexOf(
+                    search, StringComparison.OrdinalIgnoreCase) >= 0))
 
-            MessageTextBlock.Text =
-                "Найдено заказов: " + orders.Count;
+                .ToList();
+
+            OrdersDataGrid.ItemsSource = result;
+
+            OrdersCountTextBlock.Text =
+                "Заказов в списке: " + result.Count;
+
+            MessageTextBlock.Text = result.Count == 0
+                ? "Заказы не найдены."
+                : "Выберите заказ для просмотра информации.";
+
+            OrdersDataGrid.SelectedItem =
+                result.FirstOrDefault(o => o.OrderId == selectId);
         }
 
-        private void SearchTextBox_TextChanged(
-            object sender, TextChangedEventArgs e)
+        private void SearchChanged(
+            object sender,
+            TextChangedEventArgs e)
         {
-            ApplyFilters();
+            Filter();
         }
 
-        private void FilterComboBox_SelectionChanged(
-            object sender, SelectionChangedEventArgs e)
+        private void FilterChanged(
+            object sender,
+            SelectionChangedEventArgs e)
         {
-            ApplyFilters();
-        }
-
-        private void ResetButton_Click(
-            object sender, RoutedEventArgs e)
-        {
-            SearchTextBox.Clear();
-
-            FilterComboBox.SelectedIndex = 0;
-
-            ApplyFilters();
+            Filter();
         }
 
         private void RefreshButton_Click(
-            object sender, RoutedEventArgs e)
+            object sender,
+            RoutedEventArgs e)
         {
             LoadOrders();
         }
 
-        // Выбор заказа
-
-        private void OrdersDataGrid_SelectionChanged(
-            object sender, SelectionChangedEventArgs e)
+        private void ResetButton_Click(
+            object sender,
+            RoutedEventArgs e)
         {
-            if (ActionsPanel == null)
+            SearchBox.Clear();
+
+            StatusComboBox.SelectedIndex = 0;
+
+            Filter();
+        }
+
+        // Просмотр выбранного заказа
+
+        private void SelectOrder(
+            object sender,
+            SelectionChangedEventArgs e)
+        {
+            if (!_ready)
                 return;
 
-            var order =
-                OrdersDataGrid.SelectedItem as Orders;
+            _selected = null;
 
-            ClearOrderInfo();
+            Details.Visibility = Visibility.Collapsed;
 
-            if (order == null)
+            var row = OrdersDataGrid.SelectedItem as Orders;
+
+            if (row == null)
                 return;
 
             try
             {
-                SelectedOrderTextBlock.Text =
-                    "Заказ № " + order.OrderNumber;
-
-                var user = Core.Context.Users
-                    .AsNoTracking()
-                    .FirstOrDefault(x =>
-                        x.UserId == order.UserId);
-
-                CustomerTextBlock.Text =
-                    "Покупатель: " +
-                    (user != null
-                        ? user.Fio
-                        : "Не найден");
-
-                AddressTextBlock.Text =
-                    "Адрес доставки: " +
-                    order.DeliveryAddress;
-
-                TotalTextBlock.Text =
-                    $"Итого: {order.TotalAmount:N2} ₽";
-
-                // Получение состава заказа
-
-                var items =
-                    (from item in Core.Context.OrderItems
-                     join product in Core.Context.Products
-                     on item.ProductId equals product.ProductId
-
-                     where item.OrderId == order.OrderId
-
-                     select new
-                     {
-                         ProductName = product.Name,
-
-                         Quantity = item.Quantity,
-
-                         UnitPrice = item.UnitPrice,
-
-                         Total =
-                             item.Quantity * item.UnitPrice
-                     })
-                    .ToList();
-
-                OrderItemsDataGrid.ItemsSource = items;
-
-                // Выбор текущего статуса
-
-                foreach (ComboBoxItem item
-                         in StatusComboBox.Items)
+                using (var db = new DB_ElektronikaShopEntities())
                 {
-                    if (item.Content.ToString() == order.Status)
+                    if (!Allowed(db))
                     {
-                        StatusComboBox.SelectedItem = item;
-                        break;
+                        LoadOrders();
+                        return;
                     }
-                }
 
-                ActionsPanel.IsEnabled =
-                    order.Status != "Выполнен" &&
-                    order.Status != "Отменен";
+                    var order = db.Orders
+                        .AsNoTracking()
+                        .FirstOrDefault(o => o.OrderId == row.OrderId);
+
+                    if (order == null ||
+                        order.Status != row.Status ||
+                        order.TotalAmount != row.TotalAmount)
+                    {
+                        LoadOrders();
+
+                        MessageTextBlock.Text =
+                            "Данные изменились. Выберите заказ заново.";
+
+                        return;
+                    }
+
+                    Lines.ItemsSource =
+                        (from line in db.OrderItems
+
+                         join product in db.Products
+                         on line.ProductId equals product.ProductId
+
+                         where line.OrderId == order.OrderId
+
+                         select new
+                         {
+                             product.Name,
+                             line.Quantity,
+                             line.UnitPrice,
+
+                             Total = line.Quantity * line.UnitPrice
+                         }).ToList();
+
+                    var userName = db.Users
+                        .Where(u => u.UserId == order.UserId)
+                        .Select(u => u.Fio)
+                        .FirstOrDefault();
+
+                    DetailsTitle.Text =
+                        "Заказ " + order.OrderNumber +
+                        " · " + order.Status;
+
+                    Info.Text =
+                        "Покупатель: " + userName +
+                        "\nАдрес доставки: " + order.DeliveryAddress;
+
+                    Amount.Text =
+                        $"Итого: {order.TotalAmount:N2} ₽";
+
+                    // Получаем доступные статусы
+
+                    var options = Options(order.Status);
+
+                    NextStatus.ItemsSource = options;
+
+                    NextStatus.SelectedIndex = -1;
+
+                    NextStatus.IsEnabled = options.Length > 0;
+                    SaveStatus.IsEnabled = options.Length > 0;
+
+                    if (order.Status == "Новый")
+                    {
+                        Hint.Text =
+                            "Ожидается оплата покупателем. " +
+                            "Доступна только отмена заказа.";
+                    }
+                    else if (options.Length == 0)
+                    {
+                        Hint.Text = "Обработка заказа завершена.";
+                    }
+                    else
+                    {
+                        Hint.Text = "Выберите следующий статус заказа.";
+                    }
+
+                    _selected = order;
+
+                    Details.Visibility = Visibility.Visible;
+
+                    Details.BringIntoView();
+                }
             }
             catch (Exception ex)
             {
-                ShowDatabaseError(ex);
+                Error(ex, "Не удалось получить состав заказа.");
             }
         }
 
-        // Проверка перехода между статусами
+        // Доступные варианты изменения статуса
 
-        private bool CanChangeStatus(
-            string oldStatus, string newStatus)
+        private string[] Options(string status)
         {
-            if (oldStatus == "Новый")
+            switch (status)
             {
-                return newStatus == "Собирается" ||
-                       newStatus == "Отменен";
-            }
+                case "Новый":
 
-            if (oldStatus == "Собирается")
-            {
-                return newStatus == "Доставляется" ||
-                       newStatus == "Отменен";
-            }
+                    return new[]
+                    {
+                        "Отменен"
+                    };
 
-            if (oldStatus == "Доставляется")
-            {
-                return newStatus == "Выполнен" ||
-                       newStatus == "Отменен";
-            }
+                case "Оплачен":
 
-            return false;
+                    return new[]
+                    {
+                        "Собирается",
+                        "Отменен"
+                    };
+
+                case "Собирается":
+
+                    return new[]
+                    {
+                        "Доставляется",
+                        "Отменен"
+                    };
+
+                case "Доставляется":
+
+                    return new[]
+                    {
+                        "Выполнен",
+                        "Отменен"
+                    };
+
+                default:
+
+                    return new string[0];
+            }
         }
 
         // Изменение статуса заказа
 
-        private void ChangeStatusButton_Click(
-            object sender, RoutedEventArgs e)
+        private void ChangeStatus(
+            object sender,
+            RoutedEventArgs e)
         {
-            var selected =
-                OrdersDataGrid.SelectedItem as Orders;
+            var order = _selected;
 
-            if (selected == null)
+            string next = NextStatus.SelectedItem as string;
+
+            if (order == null ||
+                !Options(order.Status).Contains(next))
             {
-                ShowMessage("Выберите заказ.");
-                return;
-            }
-
-            var statusItem =
-                StatusComboBox.SelectedItem as ComboBoxItem;
-
-            if (statusItem == null)
-            {
-                ShowMessage("Выберите новый статус.");
-                return;
-            }
-
-            string newStatus =
-                statusItem.Content.ToString();
-
-            if (selected.Status == newStatus)
-            {
-                ShowMessage(
-                    "У заказа уже установлен этот статус.");
+                DialogWindow.ShowMessage(
+                    "Выберите следующий статус.",
+                    "Заказы");
 
                 return;
             }
 
-            if (!CanChangeStatus(selected.Status, newStatus))
+            string text =
+                "Заказ " + order.OrderNumber +
+                "\nУстановить статус «" + next + "»?";
+
+            if (next == "Отменен")
             {
-                ShowMessage(
-                    "Нельзя перевести заказ в выбранный статус.");
-
-                return;
-            }
-
-            string message =
-                "Изменить статус заказа № " +
-                selected.OrderNumber +
-                " на «" + newStatus + "»?";
-
-            if (newStatus == "Отменен")
-            {
-                message +=
-                    "\n\nТовары будут возвращены на склад.";
+                text += "\nТовары будут возвращены на склад.";
             }
 
             if (!DialogWindow.Confirm(
-                message,
-                "Изменение статуса"))
+                text,
+                "Изменение статуса",
+                "Подтвердить"))
             {
                 return;
             }
 
-            var changedEntities = new List<object>();
-
             try
             {
-                // Транзакция для изменения заказа
-                // и восстановления остатков
-
-                using (var transaction =
-                    Core.Context.Database.BeginTransaction(
-                        IsolationLevel.Serializable))
+                using (var db = new DB_ElektronikaShopEntities())
+                using (var transaction = db.Database.BeginTransaction(
+                    IsolationLevel.Serializable))
                 {
-                    var order = Core.Context.Orders
-                        .FirstOrDefault(x =>
-                            x.OrderId == selected.OrderId);
-
-                    if (order == null)
+                    if (!Allowed(db))
                     {
-                        throw new InvalidOperationException(
-                            "Заказ не найден.");
+                        throw new ApplicationException(
+                            "Доступ к операции закрыт.");
                     }
 
-                    Core.Context.Entry(order).Reload();
+                    var currentOrder = db.Orders
+                        .FirstOrDefault(o => o.OrderId == order.OrderId);
 
-                    if (Core.Context.Entry(order).State ==
-                        EntityState.Detached)
+                    if (currentOrder == null ||
+                        currentOrder.Status != order.Status ||
+                        currentOrder.TotalAmount != order.TotalAmount ||
+                        !Options(currentOrder.Status).Contains(next))
                     {
-                        throw new InvalidOperationException(
-                            "Заказ не найден.");
-                    }
-
-                    if (!CanChangeStatus(
-                        order.Status, newStatus))
-                    {
-                        throw new InvalidOperationException(
-                            "Статус заказа уже изменился.");
+                        throw new ApplicationException(
+                            "Заказ изменился. Проверьте его текущий статус.");
                     }
 
                     // Возвращение товаров на склад
 
-                    if (newStatus == "Отменен")
+                    if (next == "Отменен")
                     {
-                        var items = Core.Context.OrderItems
-                            .AsNoTracking()
-                            .Where(x =>
-                                x.OrderId == order.OrderId)
+                        var items = db.OrderItems
+                            .Where(i => i.OrderId == currentOrder.OrderId)
+                            .OrderBy(i => i.ProductId)
                             .ToList();
 
-                        foreach (var group in
-                            items.GroupBy(x => x.ProductId))
+                        foreach (var item in items)
                         {
-                            var product =
-                                Core.Context.Products
-                                .FirstOrDefault(x =>
-                                    x.ProductId == group.Key);
-
-                            if (product == null)
-                            {
-                                throw new InvalidOperationException(
-                                    "Товар не найден.");
-                            }
-
-                            Core.Context.Entry(product).Reload();
-
-                            if (Core.Context.Entry(product).State ==
-                                EntityState.Detached)
-                            {
-                                throw new InvalidOperationException(
-                                    "Товар не найден.");
-                            }
-
-                            changedEntities.Add(product);
+                            var product = db.Products.Single(p =>
+                                p.ProductId == item.ProductId);
 
                             product.StockQuantity = checked(
-                                product.StockQuantity +
-                                group.Sum(x => x.Quantity));
+                                product.StockQuantity + item.Quantity);
                         }
                     }
 
-                    changedEntities.Add(order);
+                    currentOrder.Status = next;
 
-                    order.Status = newStatus;
-
-                    Core.Context.SaveChanges();
+                    db.SaveChanges();
 
                     transaction.Commit();
                 }
+
+                StatusComboBox.SelectedIndex = 0;
+
+                LoadOrders(order.OrderId);
+
+                DialogWindow.ShowMessage(
+                    "Новый статус: " + next,
+                    "Заказ " + order.OrderNumber);
+            }
+            catch (ApplicationException ex)
+            {
+                DialogWindow.ShowMessage(
+                    ex.Message,
+                    "Проверьте заказ",
+                    MessageBoxImage.Warning);
+
+                LoadOrders();
             }
             catch (Exception ex)
             {
-                // Сброс изменений после неудачной операции
-
-                foreach (var entity in changedEntities)
-                {
-                    Core.Context.Entry(entity).State =
-                        EntityState.Detached;
-                }
-
-                ShowDatabaseError(ex);
+                Error(ex, "Не удалось изменить статус заказа.");
 
                 LoadOrders();
-
-                return;
             }
-
-            LoadOrders();
-
-            DialogWindow.ShowMessage(
-                newStatus == "Отменен"
-                    ? "Заказ отменён. Товары возвращены на склад."
-                    : "Статус заказа успешно изменён.",
-                "Управление заказами");
         }
 
-        // Очистка информации
-
-        private void ClearOrderInfo()
-        {
-            SelectedOrderTextBlock.Text =
-                "Выберите заказ в таблице";
-
-            CustomerTextBlock.Text = "";
-
-            AddressTextBlock.Text = "";
-
-            TotalTextBlock.Text = "";
-
-            OrderItemsDataGrid.ItemsSource = null;
-
-            StatusComboBox.SelectedIndex = -1;
-
-            ActionsPanel.IsEnabled = false;
-        }
-
-        // Предупреждения
-
-        private void ShowMessage(string message)
-        {
-            DialogWindow.ShowMessage(
-                message,
-                "Предупреждение",
-                MessageBoxImage.Warning);
-        }
-
-        // Ошибки
-
-        private void ShowDatabaseError(Exception ex)
+        private void Error(Exception ex, string text)
         {
             System.Diagnostics.Debug.WriteLine(ex);
 
             DialogWindow.ShowMessage(
-                "Не удалось выполнить операцию. " +
-                "Обновите данные и попробуйте снова.",
+                text,
                 "Ошибка",
                 MessageBoxImage.Error);
         }

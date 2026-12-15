@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.Entity;
 using System.Linq;
 using System.Windows;
@@ -9,350 +10,361 @@ namespace ElektronikaShop.Pages
 {
     public partial class OrdersPage : Page
     {
-        private readonly MainWindow _mainWindow;
+        private readonly MainWindow _window;
         private readonly int _userId;
 
-        private List<Orders> _allOrders =
-            new List<Orders>();
+        private List<Orders> _orders = new List<Orders>();
 
-        private bool _isLoaded;
+        private Orders _selected;
 
-        public OrdersPage(
-            MainWindow mainWindow, int userId)
+        private bool _ready;
+
+        public OrdersPage(MainWindow mainWindow, int userId)
         {
             InitializeComponent();
 
-            _mainWindow = mainWindow;
+            _window = mainWindow;
             _userId = userId;
         }
 
-        // Загрузка страницы
+        // Проверка доступа пользователя
 
-        private void Page_Loaded(
-            object sender, RoutedEventArgs e)
+        private bool Allowed(DB_ElektronikaShopEntities db)
+        {
+            return AuthPage.CurrentUserId == _userId &&
+                   db.Users.Any(u =>
+                       u.UserId == _userId &&
+                       u.IsActive == true &&
+                       u.Role == "Пользователь");
+        }
+
+        private void OnPageLoaded(object sender, RoutedEventArgs e)
         {
             LoadOrders();
         }
 
         // Загрузка заказов пользователя
 
-        private void LoadOrders()
+        private void LoadOrders(int? selectId = null)
         {
-            _isLoaded = false;
+            _ready = false;
+            _selected = null;
 
-            _allOrders.Clear();
+            Details.Visibility = Visibility.Collapsed;
 
             OrdersDataGrid.ItemsSource = null;
-
-            ClearDetails();
+            OrdersCountTextBlock.Text = "";
+            MessageTextBlock.Text = "";
 
             try
             {
-                using (var context =
-                    new DB_ElektronikaShopEntities())
+                using (var db = new DB_ElektronikaShopEntities())
                 {
-                    bool userActive = context.Users.Any(x =>
-                        x.UserId == _userId &&
-                        x.IsActive == true &&
-                        x.Role == "Пользователь");
-
-                    if (!userActive)
+                    if (!Allowed(db))
                     {
-                        DialogWindow.ShowMessage(
-                            "Ваш аккаунт недоступен.",
-                            "Предупреждение",
-                            MessageBoxImage.Warning);
+                        _orders.Clear();
 
-                        _mainWindow.OpenPage(
-                            new AuthPage(_mainWindow),
+                        DialogWindow.ShowMessage(
+                            "Войдите в аккаунт повторно.",
+                            "Доступ ограничен");
+
+                        _window.OpenPage(
+                            new AuthPage(_window),
                             "Авторизация");
 
                         return;
                     }
 
-                    _allOrders = context.Orders
+                    _orders = db.Orders
                         .AsNoTracking()
-                        .Where(x => x.UserId == _userId)
-                        .OrderByDescending(x => x.CreatedAt)
+                        .Where(o => o.UserId == _userId)
+                        .OrderByDescending(o => o.CreatedAt)
+                        .ThenByDescending(o => o.OrderId)
                         .ToList();
                 }
 
-                _isLoaded = true;
+                _ready = true;
 
-                ApplyFilters();
+                Filter(selectId);
             }
             catch (Exception ex)
             {
-                OrdersCountTextBlock.Text =
-                    "Не удалось загрузить заказы.";
-
-                ShowError(ex);
+                Error(ex, "Не удалось загрузить заказы.");
             }
         }
 
         // Поиск и фильтрация
 
-        private void ApplyFilters()
+        private void Filter(int? selectId = null)
         {
-            if (!_isLoaded)
+            if (!_ready)
                 return;
 
-            string search =
-                SearchTextBox.Text.Trim().ToLower();
+            _selected = null;
 
-            IEnumerable<Orders> result = _allOrders;
+            Details.Visibility = Visibility.Collapsed;
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                result = result.Where(x =>
-                    (x.OrderNumber ?? "")
-                    .ToLower()
-                    .Contains(search));
-            }
+            string search = SearchBox.Text.Trim();
 
-            if (StatusComboBox.SelectedIndex > 0)
-            {
-                var item =
-                    StatusComboBox.SelectedItem as ComboBoxItem;
+            var item = StatusComboBox.SelectedItem as ComboBoxItem;
 
-                if (item != null)
-                {
-                    string status = item.Content.ToString();
+            string status = item == null
+                ? ""
+                : item.Content.ToString();
 
-                    result = result.Where(x =>
-                        x.Status == status);
-                }
-            }
+            var result = _orders.Where(o =>
 
-            var orders = result.ToList();
+                (StatusComboBox.SelectedIndex <= 0 ||
+                 o.Status == status) &&
 
-            OrdersDataGrid.ItemsSource = orders;
+                ((o.OrderNumber ?? "").IndexOf(
+                    search, StringComparison.OrdinalIgnoreCase) >= 0 ||
 
-            OrdersDataGrid.SelectedItem = null;
+                 (o.DeliveryAddress ?? "").IndexOf(
+                    search, StringComparison.OrdinalIgnoreCase) >= 0))
+
+                .ToList();
+
+            OrdersDataGrid.ItemsSource = result;
 
             OrdersCountTextBlock.Text =
-                "Найдено заказов: " + orders.Count;
+                "Заказов в списке: " + result.Count;
 
-            EmptyTextBlock.Visibility =
-                orders.Count == 0
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+            MessageTextBlock.Text = result.Count == 0
+                ? "Заказы не найдены."
+                : "Выберите заказ, чтобы посмотреть его состав.";
 
-            ClearDetails();
+            OrdersDataGrid.SelectedItem =
+                result.FirstOrDefault(o => o.OrderId == selectId);
         }
 
-        // Поиск по номеру заказа
-
-        private void SearchTextBox_TextChanged(
-            object sender, TextChangedEventArgs e)
+        private void SearchChanged(
+            object sender,
+            TextChangedEventArgs e)
         {
-            ApplyFilters();
+            Filter();
         }
 
-        // Фильтрация по статусу
-
-        private void StatusComboBox_SelectionChanged(
-            object sender, SelectionChangedEventArgs e)
+        private void FilterChanged(
+            object sender,
+            SelectionChangedEventArgs e)
         {
-            ApplyFilters();
+            Filter();
         }
-
-        // Сброс фильтров
-
-        private void ResetButton_Click(
-            object sender, RoutedEventArgs e)
-        {
-            SearchTextBox.Clear();
-
-            StatusComboBox.SelectedIndex = 0;
-
-            ApplyFilters();
-        }
-
-        // Выбор заказа
-
-        private void OrdersDataGrid_SelectionChanged(
-            object sender, SelectionChangedEventArgs e)
-        {
-            if (!_isLoaded || OrderDetailsPanel == null)
-                return;
-
-            var selected =
-                OrdersDataGrid.SelectedItem as Orders;
-
-            if (selected == null)
-            {
-                ClearDetails();
-                return;
-            }
-
-            LoadOrderDetails(selected.OrderId);
-        }
-
-        // Загрузка состава заказа
-
-        private void LoadOrderDetails(int orderId)
-        {
-            ClearDetails();
-
-            try
-            {
-                using (var context =
-                    new DB_ElektronikaShopEntities())
-                {
-                    bool userActive = context.Users.Any(x =>
-                        x.UserId == _userId &&
-                        x.IsActive == true &&
-                        x.Role == "Пользователь");
-
-                    if (!userActive)
-                    {
-                        _allOrders.Clear();
-
-                        OrdersDataGrid.ItemsSource = null;
-
-                        DialogWindow.ShowMessage(
-                            "Ваш аккаунт недоступен.",
-                            "Предупреждение",
-                            MessageBoxImage.Warning);
-
-                        _mainWindow.OpenPage(
-                            new AuthPage(_mainWindow),
-                            "Авторизация");
-
-                        return;
-                    }
-
-                    var order = context.Orders
-                        .AsNoTracking()
-                        .FirstOrDefault(x =>
-                            x.OrderId == orderId &&
-                            x.UserId == _userId);
-
-                    if (order == null)
-                    {
-                        DialogWindow.ShowMessage(
-                            "Заказ не найден.",
-                            "Предупреждение",
-                            MessageBoxImage.Warning);
-
-                        return;
-                    }
-
-                    var items =
-                        (from item in context.OrderItems
-
-                         join product in context.Products
-                         on item.ProductId equals product.ProductId
-
-                         where item.OrderId == order.OrderId
-
-                         select new UserOrderItemViewModel
-                         {
-                             ProductName = product.Name,
-
-                             Quantity = item.Quantity,
-
-                             UnitPrice = item.UnitPrice
-                         })
-                        .ToList();
-
-                    SelectedOrderTextBlock.Text =
-                        "Заказ № " + order.OrderNumber;
-
-                    StatusTextBlock.Text =
-                        "Статус: " + order.Status;
-
-                    DateTextBlock.Text =
-                        $"Дата оформления: {order.CreatedAt:dd.MM.yyyy HH:mm}";
-
-                    AddressTextBlock.Text =
-                        "Адрес доставки: " +
-                        order.DeliveryAddress;
-
-                    TotalTextBlock.Text =
-                        $"Итого: {order.TotalAmount:N2} ₽";
-
-                    OrderItemsDataGrid.ItemsSource = items;
-
-                    OrderDetailsPanel.Visibility =
-                        Visibility.Visible;
-                }
-            }
-            catch (Exception ex)
-            {
-                ClearDetails();
-
-                ShowError(ex);
-            }
-        }
-
-        // Очистка информации о заказе
-
-        private void ClearDetails()
-        {
-            SelectedOrderTextBlock.Text =
-                "Выберите заказ в таблице";
-
-            OrderDetailsPanel.Visibility =
-                Visibility.Collapsed;
-
-            OrderItemsDataGrid.ItemsSource = null;
-
-            StatusTextBlock.Text = "";
-            DateTextBlock.Text = "";
-            AddressTextBlock.Text = "";
-            TotalTextBlock.Text = "";
-        }
-
-        // Обновление заказов
 
         private void RefreshButton_Click(
-            object sender, RoutedEventArgs e)
+            object sender,
+            RoutedEventArgs e)
         {
             LoadOrders();
         }
 
+        private void ResetButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            SearchBox.Clear();
+
+            StatusComboBox.SelectedIndex = 0;
+
+            Filter();
+        }
+
+        // Просмотр состава заказа
+
+        private void SelectOrder(
+            object sender,
+            SelectionChangedEventArgs e)
+        {
+            if (!_ready)
+                return;
+
+            _selected = null;
+
+            Details.Visibility = Visibility.Collapsed;
+
+            var row = OrdersDataGrid.SelectedItem as Orders;
+
+            if (row == null)
+                return;
+
+            try
+            {
+                using (var db = new DB_ElektronikaShopEntities())
+                {
+                    if (!Allowed(db))
+                    {
+                        LoadOrders();
+                        return;
+                    }
+
+                    var order = db.Orders
+                        .AsNoTracking()
+                        .FirstOrDefault(o =>
+                            o.OrderId == row.OrderId &&
+                            o.UserId == _userId);
+
+                    if (order == null ||
+                        order.Status != row.Status ||
+                        order.TotalAmount != row.TotalAmount)
+                    {
+                        LoadOrders();
+
+                        MessageTextBlock.Text =
+                            "Данные изменились. Выберите заказ заново.";
+
+                        return;
+                    }
+
+                    Lines.ItemsSource =
+                        (from line in db.OrderItems
+
+                         join product in db.Products
+                         on line.ProductId equals product.ProductId
+
+                         where line.OrderId == order.OrderId
+
+                         select new
+                         {
+                             product.Name,
+                             line.Quantity,
+                             line.UnitPrice,
+
+                             Total = line.Quantity * line.UnitPrice
+                         }).ToList();
+
+                    DetailsTitle.Text =
+                        "Заказ " + order.OrderNumber +
+                        " · " + order.Status;
+
+                    Info.Text =
+                        "Адрес доставки: " + order.DeliveryAddress;
+
+                    Amount.Text =
+                        $"Итого: {order.TotalAmount:N2} ₽";
+
+                    // Оплачивать можно только новые заказы
+
+                    bool canPay = order.Status == "Новый";
+
+                    PayButton.Visibility = canPay
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+
+                    Hint.Text = canPay
+                        ? "Учебная оплата. Деньги не списываются."
+                        : "";
+
+                    _selected = order;
+
+                    Details.Visibility = Visibility.Visible;
+
+                    Details.BringIntoView();
+                }
+            }
+            catch (Exception ex)
+            {
+                Error(ex, "Не удалось получить состав заказа.");
+            }
+        }
+
+        // Оплата заказа
+
+        private void Pay(object sender, RoutedEventArgs e)
+        {
+            var order = _selected;
+
+            if (order == null || order.Status != "Новый")
+                return;
+
+            string text =
+                $"Заказ {order.OrderNumber}\n" +
+                $"Сумма к оплате: {order.TotalAmount:N2} ₽\n\n" +
+                "Подтвердить тестовую оплату?\n" +
+                "Деньги не списываются.";
+
+            if (!DialogWindow.Confirm(
+                text,
+                "Тестовая оплата",
+                "Оплатить"))
+            {
+                return;
+            }
+
+            try
+            {
+                using (var db = new DB_ElektronikaShopEntities())
+                using (var transaction = db.Database.BeginTransaction(
+                    IsolationLevel.Serializable))
+                {
+                    if (!Allowed(db))
+                    {
+                        throw new ApplicationException(
+                            "Доступ к операции закрыт.");
+                    }
+
+                    var currentOrder = db.Orders.FirstOrDefault(o =>
+                        o.OrderId == order.OrderId &&
+                        o.UserId == _userId);
+
+                    if (currentOrder == null ||
+                        currentOrder.Status != "Новый" ||
+                        currentOrder.TotalAmount != order.TotalAmount)
+                    {
+                        throw new ApplicationException(
+                            "Заказ изменился или уже был оплачен.");
+                    }
+
+                    currentOrder.Status = "Оплачен";
+
+                    db.SaveChanges();
+
+                    transaction.Commit();
+                }
+
+                StatusComboBox.SelectedIndex = 0;
+
+                LoadOrders(order.OrderId);
+
+                DialogWindow.ShowMessage(
+                    "Тестовая оплата прошла успешно.\n" +
+                    "Деньги не списывались.",
+                    "Заказ " + order.OrderNumber);
+            }
+            catch (ApplicationException ex)
+            {
+                DialogWindow.ShowMessage(
+                    ex.Message,
+                    "Проверьте заказ",
+                    MessageBoxImage.Warning);
+
+                LoadOrders();
+            }
+            catch (Exception ex)
+            {
+                Error(ex, "Не удалось выполнить оплату.");
+
+                LoadOrders();
+            }
+        }
+
         // Возвращение в каталог
 
-        private void CatalogButton_Click(
-            object sender, RoutedEventArgs e)
+        private void Catalog(object sender, RoutedEventArgs e)
         {
-            _mainWindow.OpenPage(
-                new CatalogPage(_mainWindow, _userId),
+            _window.OpenPage(
+                new CatalogPage(_window, _userId),
                 "Каталог товаров");
         }
 
-        // Обработка ошибок
-
-        private void ShowError(Exception ex)
+        private void Error(Exception ex, string text)
         {
             System.Diagnostics.Debug.WriteLine(ex);
 
             DialogWindow.ShowMessage(
-                "Не удалось загрузить информацию о заказах. " +
-                "Проверьте подключение к базе данных.",
+                text,
                 "Ошибка",
                 MessageBoxImage.Error);
-        }
-    }
-
-    // Модель отображения состава заказа
-
-    public class UserOrderItemViewModel
-    {
-        public string ProductName { get; set; }
-
-        public int Quantity { get; set; }
-
-        public decimal UnitPrice { get; set; }
-
-        public decimal Total
-        {
-            get
-            {
-                return Quantity * UnitPrice;
-            }
         }
     }
 }

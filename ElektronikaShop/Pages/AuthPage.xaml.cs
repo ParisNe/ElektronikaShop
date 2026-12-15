@@ -9,11 +9,11 @@ namespace ElektronikaShop.Pages
     public partial class AuthPage : Page
     {
         private readonly MainWindow _mainWindow;
+        private readonly CaptchaService _captchaService = new CaptchaService();
 
-        private readonly CaptchaService _captchaService =
-            new CaptchaService();
+        private int _failedAttempts;
 
-        private int _failedAttempts = 0;
+        public static int? CurrentUserId { get; private set; }
 
         public AuthPage(MainWindow mainWindow)
         {
@@ -21,179 +21,132 @@ namespace ElektronikaShop.Pages
 
             _mainWindow = mainWindow;
 
-            Loaded += (sender, e) => LoginTextBox.Focus();
+            Loaded += (s, e) =>
+            {
+                CurrentUserId = null;
+
+                _mainWindow.ClearUserInfo();
+
+                PasswordBox.Clear();
+                LoginTextBox.Focus();
+            };
         }
 
-        // Авторизация
-
-        private void LoginButton_Click(
-            object sender, RoutedEventArgs e)
+        private void LoginButton_Click(object sender, RoutedEventArgs e)
         {
-            ErrorTextBlock.Text = "";
-
             string login = LoginTextBox.Text.Trim();
             string password = PasswordBox.Password;
 
-            // Проверка заполнения полей
+            ErrorTextBlock.Text = "";
 
-            if (string.IsNullOrWhiteSpace(login))
+            if (string.IsNullOrWhiteSpace(login) ||
+                string.IsNullOrWhiteSpace(password))
             {
-                ErrorTextBlock.Text = "Введите логин.";
-
-                LoginTextBox.Focus();
-
+                ErrorTextBlock.Text = "Введите логин и пароль.";
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(password))
+            if (_failedAttempts >= 3 &&
+                !_captchaService.Check(CaptchaTextBox.Text.Trim()))
             {
-                ErrorTextBlock.Text = "Введите пароль.";
+                ErrorTextBlock.Text = "Неверный проверочный код.";
 
-                PasswordBox.Focus();
-
+                GenerateCaptcha();
                 return;
-            }
-
-            // Проверка капчи
-
-            if (_failedAttempts >= 3)
-            {
-                if (!_captchaService.Check(
-                    CaptchaTextBox.Text.Trim()))
-                {
-                    ErrorTextBlock.Text =
-                        "Неверно введён проверочный код.";
-
-                    GenerateCaptcha();
-
-                    CaptchaTextBox.Focus();
-
-                    return;
-                }
             }
 
             try
             {
-                // Поиск активного пользователя
-
-                var user = Core.Context.Users
-                    .FirstOrDefault(x =>
-                        x.Login == login &&
-                        x.IsActive == true);
-
-                // Проверка пароля
-
-                if (user == null ||
-                    !PasswordHasher.Verify(
-                        password,
-                        user.PasswordHash))
+                using (var db = new DB_ElektronikaShopEntities())
                 {
-                    _failedAttempts++;
+                    var user = db.Users.FirstOrDefault(u =>
+                        u.Login == login &&
+                        u.IsActive == true);
 
-                    ErrorTextBlock.Text =
-                        "Неверный логин или пароль.";
-
-                    PasswordBox.Clear();
-
-                    if (_failedAttempts >= 3)
+                    if (user == null ||
+                        !PasswordHasher.Verify(password, user.PasswordHash))
                     {
-                        CaptchaPanel.Visibility =
-                            Visibility.Visible;
+                        ErrorTextBlock.Text = "Неверный логин или пароль.";
 
-                        GenerateCaptcha();
+                        PasswordBox.Clear();
+
+                        _failedAttempts++;
+
+                        if (_failedAttempts >= 3)
+                        {
+                            CaptchaPanel.Visibility = Visibility.Visible;
+
+                            GenerateCaptcha();
+                        }
+
+                        return;
                     }
 
-                    PasswordBox.Focus();
+                    if (user.Role != "Администратор" &&
+                        user.Role != "Пользователь")
+                    {
+                        ErrorTextBlock.Text = "Неизвестная роль пользователя.";
+                        return;
+                    }
 
-                    return;
-                }
+                    _failedAttempts = 0;
 
-                // Проверка роли
+                    CaptchaPanel.Visibility = Visibility.Collapsed;
 
-                if (user.Role != "Пользователь" &&
-                    user.Role != "Администратор")
-                {
-                    DialogWindow.ShowMessage(
-                        "Для вашей учётной записи указана неизвестная роль.",
-                        "Ошибка авторизации",
-                        MessageBoxImage.Warning);
+                    CaptchaTextBox.Clear();
+                    PasswordBox.Clear();
 
-                    return;
-                }
+                    // Сохраняем ID пользователя
+                    CurrentUserId = user.UserId;
 
-                // Успешная авторизация
+                    _mainWindow.SetUserInfo(user.Login, user.Role);
 
-                _failedAttempts = 0;
-
-                CaptchaPanel.Visibility =
-                    Visibility.Collapsed;
-
-                ErrorTextBlock.Text = "";
-
-                PasswordBox.Clear();
-
-                CaptchaTextBox.Clear();
-
-                // Открытие каталога
-
-                if (user.Role == "Пользователь")
-                {
-                    _mainWindow.OpenPage(
-                        new CatalogPage(
-                            _mainWindow,
-                            user.UserId),
-                        "Каталог товаров");
-
-                    return;
-                }
-
-                // Открытие панели администратора
-
-                if (user.Role == "Администратор")
-                {
-                    _mainWindow.OpenPage(
-                        new AdminDashboardPage(_mainWindow),
-                        "Панель администратора");
+                    if (user.Role == "Администратор")
+                    {
+                        _mainWindow.OpenPage(
+                            new AdminDashboardPage(_mainWindow),
+                            "Панель администратора");
+                    }
+                    else
+                    {
+                        _mainWindow.OpenPage(
+                            new CatalogPage(_mainWindow, user.UserId),
+                            "Каталог товаров");
+                    }
                 }
             }
             catch (Exception ex)
             {
+                CurrentUserId = null;
+
+                _mainWindow.ClearUserInfo();
+
                 System.Diagnostics.Debug.WriteLine(ex);
 
                 DialogWindow.ShowMessage(
-                    "Не удалось выполнить вход. " +
-                    "Попробуйте ещё раз или проверьте подключение к базе данных.",
-                    "Ошибка авторизации",
+                    "Не удалось выполнить вход.",
+                    "Ошибка",
                     MessageBoxImage.Error);
             }
         }
-
-        // Генерация нового проверочного кода
 
         private void GenerateCaptcha()
         {
             _captchaService.Generate();
 
-            CaptchaCodeTextBlock.Text =
-                _captchaService.CurrentCode;
+            CaptchaCodeTextBlock.Text = _captchaService.CurrentCode;
 
             CaptchaTextBox.Clear();
         }
 
-        // Обновление капчи
-
-        private void RefreshCaptcha_Click(
-            object sender, RoutedEventArgs e)
+        private void RefreshCaptcha_Click(object sender, RoutedEventArgs e)
         {
             GenerateCaptcha();
 
             CaptchaTextBox.Focus();
         }
 
-        // Переход к регистрации
-
-        private void RegisterButton_Click(
-            object sender, RoutedEventArgs e)
+        private void RegisterButton_Click(object sender, RoutedEventArgs e)
         {
             PasswordBox.Clear();
 

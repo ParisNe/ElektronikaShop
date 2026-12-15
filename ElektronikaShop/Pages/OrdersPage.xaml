@@ -1,9 +1,66 @@
 ﻿<Page x:Class="ElektronikaShop.Pages.OrdersPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="{DynamicResource PageBrush}"
       Title="Мои заказы"
-      Loaded="Page_Loaded">
+      Background="{DynamicResource PageBrush}"
+      Loaded="OnPageLoaded">
+
+    <Page.Resources>
+
+        <DataTemplate x:Key="StatusBadge">
+
+            <Border x:Name="Badge"
+                    CornerRadius="5"
+                    Margin="3"
+                    Padding="8,4"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="#E5E7EB">
+
+                <TextBlock x:Name="Label"
+                           Text="{Binding Status}"
+                           Foreground="#374151"
+                           FontWeight="SemiBold"/>
+
+            </Border>
+
+            <DataTemplate.Triggers>
+
+                <DataTrigger Binding="{Binding Status}" Value="Новый">
+                    <Setter TargetName="Badge" Property="Background" Value="#DBEAFE"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#1E40AF"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Status}" Value="Оплачен">
+                    <Setter TargetName="Badge" Property="Background" Value="#CCFBF1"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#115E59"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Status}" Value="Собирается">
+                    <Setter TargetName="Badge" Property="Background" Value="#FEF3C7"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#92400E"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Status}" Value="Доставляется">
+                    <Setter TargetName="Badge" Property="Background" Value="#EDE9FE"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#5B21B6"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Status}" Value="Выполнен">
+                    <Setter TargetName="Badge" Property="Background" Value="#DCFCE7"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#166534"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Status}" Value="Отменен">
+                    <Setter TargetName="Badge" Property="Background" Value="#FEE2E2"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="#991B1B"/>
+                </DataTrigger>
+
+            </DataTemplate.Triggers>
+
+        </DataTemplate>
+
+    </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -13,190 +70,157 @@
             <TextBlock Text="Мои заказы"
                        Style="{StaticResource PageTitleStyle}"/>
 
-            <TextBlock Text="История покупок и отслеживание заказов"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,20"/>
-
-            <!-- Навигация -->
-
-            <WrapPanel Margin="0,0,0,16">
-
-                <Button Content="Перейти в каталог"
-                        Click="CatalogButton_Click"/>
-
-                <Button Content="Обновить"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Click="RefreshButton_Click"/>
-
-            </WrapPanel>
-
             <!-- Поиск и фильтрация -->
 
-            <Border Style="{StaticResource PanelStyle}"
-                    Margin="0,0,0,16">
+            <WrapPanel Margin="0,4,0,10">
 
-                <StackPanel>
+                <StackPanel Width="250">
 
-                    <TextBlock Text="Поиск и фильтрация"
-                               Style="{StaticResource SectionTitleStyle}"/>
+                    <TextBlock Text="Номер заказа или адрес"/>
 
-                    <WrapPanel>
-
-                        <StackPanel Width="260" Margin="4">
-
-                            <TextBlock Text="Номер заказа"/>
-
-                            <TextBox x:Name="SearchTextBox"
-                                     TextChanged="SearchTextBox_TextChanged"/>
-
-                        </StackPanel>
-
-                        <StackPanel Width="220" Margin="4">
-
-                            <TextBlock Text="Статус заказа"/>
-
-                            <ComboBox x:Name="StatusComboBox"
-                                      SelectedIndex="0"
-                                      SelectionChanged="StatusComboBox_SelectionChanged">
-
-                                <ComboBoxItem Content="Все статусы"/>
-                                <ComboBoxItem Content="Новый"/>
-                                <ComboBoxItem Content="Собирается"/>
-                                <ComboBoxItem Content="Доставляется"/>
-                                <ComboBoxItem Content="Выполнен"/>
-                                <ComboBoxItem Content="Отменен"/>
-
-                            </ComboBox>
-
-                        </StackPanel>
-
-                    </WrapPanel>
-
-                    <Button Content="Сбросить фильтры"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Click="ResetButton_Click"/>
+                    <TextBox x:Name="SearchBox"
+                             TextChanged="SearchChanged"/>
 
                 </StackPanel>
 
-            </Border>
+                <StackPanel Width="192">
 
-            <!-- История заказов -->
+                    <TextBlock Text="Статус заказа"/>
+
+                    <ComboBox x:Name="StatusComboBox"
+                              SelectedIndex="0"
+                              SelectionChanged="FilterChanged">
+
+                        <ComboBoxItem Content="Все статусы"/>
+                        <ComboBoxItem Content="Новый"/>
+                        <ComboBoxItem Content="Оплачен"/>
+                        <ComboBoxItem Content="Собирается"/>
+                        <ComboBoxItem Content="Доставляется"/>
+                        <ComboBoxItem Content="Выполнен"/>
+                        <ComboBoxItem Content="Отменен"/>
+
+                    </ComboBox>
+
+                </StackPanel>
+
+                <WrapPanel VerticalAlignment="Bottom">
+
+                    <Button Content="Сбросить"
+                            Click="ResetButton_Click"
+                            Style="{StaticResource SecondaryButtonStyle}"/>
+
+                    <Button Content="Обновить"
+                            Click="RefreshButton_Click"
+                            Style="{StaticResource SecondaryButtonStyle}"/>
+
+                    <Button Content="В каталог"
+                            Click="Catalog"/>
+
+                </WrapPanel>
+
+            </WrapPanel>
 
             <TextBlock x:Name="OrdersCountTextBlock"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       Margin="4,0,4,12"/>
+                       Margin="4,0,4,8"/>
+
+            <!-- Таблица заказов -->
 
             <DataGrid x:Name="OrdersDataGrid"
-                      AutoGenerateColumns="False"
                       IsReadOnly="True"
                       SelectionMode="Single"
                       SelectionUnit="FullRow"
-                      MinHeight="180"
-                      MaxHeight="350"
-                      SelectionChanged="OrdersDataGrid_SelectionChanged">
+                      AutoGenerateColumns="False"
+                      SelectionChanged="SelectOrder"
+                      MinHeight="130"
+                      MaxHeight="340">
 
                 <DataGrid.Columns>
 
                     <DataGridTextColumn Header="Номер заказа"
                                         Binding="{Binding OrderNumber}"
-                                        Width="2*"
-                                        MinWidth="150"/>
+                                        Width="*"
+                                        MinWidth="215"/>
 
-                    <DataGridTextColumn Header="Статус"
-                                        Binding="{Binding Status}"
-                                        Width="130"/>
+                    <DataGridTemplateColumn Header="Статус"
+                                            SortMemberPath="Status"
+                                            Width="140"
+                                            CellTemplate="{StaticResource StatusBadge}"/>
 
                     <DataGridTextColumn Header="Сумма, ₽"
                                         Binding="{Binding TotalAmount, StringFormat=N2}"
-                                        Width="120"/>
+                                        Width="125"/>
 
-                    <DataGridTextColumn Header="Дата оформления"
+                    <DataGridTextColumn Header="Оформлен"
                                         Binding="{Binding CreatedAt, StringFormat={}{0:dd.MM.yyyy HH:mm}}"
-                                        Width="160"/>
+                                        Width="155"/>
 
                 </DataGrid.Columns>
 
             </DataGrid>
 
-            <TextBlock x:Name="EmptyTextBlock"
-                       Text="Заказы не найдены"
-                       HorizontalAlignment="Center"
-                       FontSize="18"
-                       Margin="0,20"
-                       Visibility="Collapsed"/>
+            <TextBlock x:Name="MessageTextBlock"
+                       Margin="4,8"
+                       Style="{StaticResource SecondaryTextStyle}"/>
 
             <!-- Информация о выбранном заказе -->
 
-            <Border Style="{StaticResource PanelStyle}"
+            <Border x:Name="Details"
+                    Visibility="Collapsed"
+                    Style="{StaticResource PanelStyle}"
                     Margin="0,16,0,0">
 
                 <StackPanel>
 
-                    <TextBlock Text="Информация о заказе"
-                               Style="{StaticResource SectionTitleStyle}"/>
+                    <TextBlock x:Name="DetailsTitle"
+                               Style="{StaticResource SectionTitleStyle}"
+                               TextWrapping="Wrap"/>
 
-                    <TextBlock x:Name="SelectedOrderTextBlock"
-                               Text="Выберите заказ в таблице"
-                               FontSize="16"
-                               FontWeight="SemiBold"
+                    <TextBlock x:Name="Info"
                                TextWrapping="Wrap"
-                               Margin="4,8"/>
+                               Margin="4,0,4,10"/>
 
-                    <StackPanel x:Name="OrderDetailsPanel"
-                                Visibility="Collapsed">
+                    <DataGrid x:Name="Lines"
+                              IsReadOnly="True"
+                              AutoGenerateColumns="False"
+                              MaxHeight="270">
 
-                        <TextBlock x:Name="StatusTextBlock"
-                                   FontWeight="SemiBold"
-                                   Margin="4,8"/>
+                        <DataGrid.Columns>
 
-                        <TextBlock x:Name="DateTextBlock"
-                                   Margin="4,8"/>
+                            <DataGridTextColumn Header="Товар"
+                                                Binding="{Binding Name}"
+                                                Width="*"
+                                                MinWidth="135"/>
 
-                        <TextBlock x:Name="AddressTextBlock"
-                                   TextWrapping="Wrap"
-                                   Margin="4,8"/>
+                            <DataGridTextColumn Header="Кол-во"
+                                                Binding="{Binding Quantity}"
+                                                Width="75"/>
 
-                        <TextBlock Text="Состав заказа"
-                                   Style="{StaticResource SectionTitleStyle}"
-                                   Margin="0,16,0,8"/>
+                            <DataGridTextColumn Header="Цена, ₽"
+                                                Binding="{Binding UnitPrice, StringFormat=N2}"
+                                                Width="115"/>
 
-                        <DataGrid x:Name="OrderItemsDataGrid"
-                                  AutoGenerateColumns="False"
-                                  IsReadOnly="True"
-                                  MinHeight="120"
-                                  MaxHeight="300">
+                            <DataGridTextColumn Header="Сумма, ₽"
+                                                Binding="{Binding Total, StringFormat=N2}"
+                                                Width="125"/>
 
-                            <DataGrid.Columns>
+                        </DataGrid.Columns>
 
-                                <DataGridTextColumn Header="Товар"
-                                                    Binding="{Binding ProductName}"
-                                                    Width="2*"
-                                                    MinWidth="140"/>
+                    </DataGrid>
 
-                                <DataGridTextColumn Header="Количество"
-                                                    Binding="{Binding Quantity}"
-                                                    Width="100"/>
+                    <TextBlock x:Name="Amount"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               Margin="4,12"/>
 
-                                <DataGridTextColumn Header="Цена, ₽"
-                                                    Binding="{Binding UnitPrice, StringFormat=N2}"
-                                                    Width="120"/>
+                    <TextBlock x:Name="Hint"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               Margin="4"/>
 
-                                <DataGridTextColumn Header="Сумма, ₽"
-                                                    Binding="{Binding Total, StringFormat=N2}"
-                                                    Width="120"/>
-
-                            </DataGrid.Columns>
-
-                        </DataGrid>
-
-                        <TextBlock x:Name="TotalTextBlock"
-                                   FontSize="24"
-                                   FontWeight="SemiBold"
-                                   Margin="4,16,4,4"/>
-
-                    </StackPanel>
+                    <Button x:Name="PayButton"
+                            Content="Оплатить заказ"
+                            Click="Pay"
+                            HorizontalAlignment="Left"
+                            Visibility="Collapsed"/>
 
                 </StackPanel>
 

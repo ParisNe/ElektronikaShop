@@ -241,9 +241,10 @@
                                                 Width="*"
                                                 MinWidth="130"/>
 
-                            <DataGridTextColumn Header="Статус"
-                                                Binding="{Binding Status}"
-                                                Width="130"/>
+                            <DataGridTemplateColumn Header="Статус"
+                        Width="150"
+                        SortMemberPath="Status"
+                        CellTemplate="{StaticResource OrderStatusTemplate}"/>
 
                             <DataGridTextColumn Header="Сумма, ₽"
                                                 Binding="{Binding TotalAmount, StringFormat=N2}"

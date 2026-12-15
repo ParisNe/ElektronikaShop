@@ -464,4 +464,104 @@
 
     </Style>
 
+    <DataTemplate x:Key="OrderStatusTemplate">
+
+        <Border x:Name="StatusBorder"
+            Background="#E5E7EB"
+            CornerRadius="5"
+            Padding="10,5"
+            Margin="4"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+
+            <TextBlock x:Name="StatusText"
+                   Text="{Binding Status}"
+                   Foreground="#374151"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+
+        </Border>
+
+        <DataTemplate.Triggers>
+
+            <!-- Новый -->
+
+            <DataTrigger Binding="{Binding Status}"
+                     Value="Новый">
+
+                <Setter TargetName="StatusBorder"
+                    Property="Background"
+                    Value="#DBEAFE"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#1E40AF"/>
+
+            </DataTrigger>
+
+            <!-- Собирается -->
+
+            <DataTrigger Binding="{Binding Status}"
+                     Value="Собирается">
+
+                <Setter TargetName="StatusBorder"
+                    Property="Background"
+                    Value="#FEF3C7"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#92400E"/>
+
+            </DataTrigger>
+
+            <!-- Доставляется -->
+
+            <DataTrigger Binding="{Binding Status}"
+                     Value="Доставляется">
+
+                <Setter TargetName="StatusBorder"
+                    Property="Background"
+                    Value="#EDE9FE"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#5B21B6"/>
+
+            </DataTrigger>
+
+            <!-- Выполнен -->
+
+            <DataTrigger Binding="{Binding Status}"
+                     Value="Выполнен">
+
+                <Setter TargetName="StatusBorder"
+                    Property="Background"
+                    Value="#DCFCE7"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#166534"/>
+
+            </DataTrigger>
+
+            <!-- Отменен -->
+
+            <DataTrigger Binding="{Binding Status}"
+                     Value="Отменен">
+
+                <Setter TargetName="StatusBorder"
+                    Property="Background"
+                    Value="#FEE2E2"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#991B1B"/>
+
+            </DataTrigger>
+
+        </DataTemplate.Triggers>
+
+    </DataTemplate>
 </ResourceDictionary>
