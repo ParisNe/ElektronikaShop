@@ -1,29 +1,16 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace ElektronikaShop.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для StatisticsPage.xaml
-    /// </summary>
     public partial class StatisticsPage : Page
     {
         private readonly MainWindow _mainWindow;
 
-        public StatisticsPage(
-            MainWindow mainWindow)
+        public StatisticsPage(MainWindow mainWindow)
         {
             InitializeComponent();
 
@@ -32,70 +19,177 @@ namespace ElektronikaShop.Pages
             LoadStatistics();
         }
 
-        private void LoadStatistics()
+        // Получение начальной даты периода
+
+        private DateTime? GetStartDate()
         {
-            UsersCountTextBlock.Text =
-                Core.Context.Users.Count(
-                    x => x.IsActive == true)
-                .ToString();
+            switch (PeriodComboBox.SelectedIndex)
+            {
+                case 1:
+                    return DateTime.Today;
 
-            ProductsCountTextBlock.Text =
-                Core.Context.Products.Count(
-                    x => x.IsActive == true)
-                .ToString();
+                case 2:
+                    return DateTime.Today.AddDays(-6);
 
-            OrdersCountTextBlock.Text =
-                Core.Context.Orders.Count()
-                .ToString();
+                case 3:
+                    return DateTime.Today.AddDays(-29);
 
-            decimal revenue =
-                Core.Context.Orders
-                .Where(x =>
-                    x.Status != "Отменен")
-                .Sum(x => (decimal?)x.TotalAmount)
-                ?? 0;
+                case 4:
+                    return new DateTime(
+                        DateTime.Today.Year, 1, 1);
 
-            RevenueTextBlock.Text =
-                $"{revenue:N2} ₽";
-
-            LoadCategoryStatistics();
-            LoadRecentOrders();
+                default:
+                    return null;
+            }
         }
 
-        private void LoadCategoryStatistics()
+        // Загрузка статистики
+
+        private void LoadStatistics()
+        {
+            if (UpdatedTextBlock == null ||
+                PeriodComboBox == null)
+            {
+                return;
+            }
+
+            try
+            {
+                DateTime? startDate = GetStartDate();
+
+                IQueryable<Orders> orders = Core.Context.Orders
+                    .AsNoTracking();
+
+                // Фильтрация по периоду
+
+                if (startDate.HasValue)
+                {
+                    DateTime start = startDate.Value;
+
+                    DateTime end =
+                        DateTime.Today.AddDays(1);
+
+                    orders = orders.Where(x =>
+                        x.CreatedAt >= start &&
+                        x.CreatedAt < end);
+                }
+
+                // Активные пользователи
+
+                UsersCountTextBlock.Text =
+                    Core.Context.Users
+                    .Count(x => x.IsActive == true)
+                    .ToString();
+
+                // Активные товары
+
+                ProductsCountTextBlock.Text =
+                    Core.Context.Products
+                    .Count(x => x.IsActive == true)
+                    .ToString();
+
+                // Все заказы
+
+                OrdersCountTextBlock.Text =
+                    orders.Count().ToString();
+
+                // Выполненные заказы
+
+                var completedOrders = orders.Where(x =>
+                    x.Status == "Выполнен");
+
+                CompletedCountTextBlock.Text =
+                    completedOrders.Count().ToString();
+
+                // Отменённые заказы
+
+                CancelledCountTextBlock.Text =
+                    orders.Count(x =>
+                        x.Status == "Отменен")
+                    .ToString();
+
+                // Выручка по выполненным заказам
+
+                decimal revenue = completedOrders
+                    .Sum(x => (decimal?)x.TotalAmount)
+                    ?? 0;
+
+                RevenueTextBlock.Text =
+                    $"{revenue:N2} ₽";
+
+                // Продажи по категориям
+
+                LoadCategoryStatistics(completedOrders);
+
+                // Последние заказы
+
+                LoadRecentOrders(orders);
+
+                UpdatedTextBlock.Text =
+                    "Последнее обновление: " +
+                    DateTime.Now.ToString(
+                        "dd.MM.yyyy HH:mm:ss");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                UpdatedTextBlock.Text =
+                    "Не удалось обновить статистику.";
+
+                DialogWindow.ShowMessage(
+                    "Не удалось загрузить статистику. " +
+                    "Проверьте подключение к базе данных.",
+                    "Ошибка",
+                    MessageBoxImage.Error);
+            }
+        }
+
+        // Статистика продаж по категориям
+
+        private void LoadCategoryStatistics(
+            IQueryable<Orders> completedOrders)
         {
             var categoryStatistics =
                 (from item in Core.Context.OrderItems
-                 join order in Core.Context.Orders
+
+                 join order in completedOrders
                  on item.OrderId equals order.OrderId
+
                  join product in Core.Context.Products
                  on item.ProductId equals product.ProductId
+
                  join category in Core.Context.Categories
-                 on product.CategoryId equals
-                    category.CategoryId
-                 where order.Status != "Отменен"
+                 on product.CategoryId equals category.CategoryId
+
                  group new
                  {
                      item.Quantity,
+
                      Total =
-                         item.Quantity *
-                         item.UnitPrice
+                         item.Quantity * item.UnitPrice
                  }
-                 by category.Name
+
+                 by new
+                 {
+                     category.CategoryId,
+                     category.Name
+                 }
+
                  into categoryGroup
+
                  select new CategoryStatisticsViewModel
                  {
                      CategoryName =
-                         categoryGroup.Key,
+                         categoryGroup.Key.Name,
 
                      Quantity =
-                         categoryGroup.Sum(
-                             x => x.Quantity),
+                         categoryGroup.Sum(x => x.Quantity),
 
                      Amount =
-                         categoryGroup.Sum(
-                             x => x.Total)
+                         categoryGroup.Sum(x => x.Total)
                  })
+
                 .OrderByDescending(x => x.Amount)
                 .ToList();
 
@@ -103,20 +197,35 @@ namespace ElektronikaShop.Pages
                 categoryStatistics;
         }
 
-        private void LoadRecentOrders()
+        // Последние 10 заказов
+
+        private void LoadRecentOrders(
+            IQueryable<Orders> orders)
         {
-            OrdersDataGrid.ItemsSource =
-                Core.Context.Orders
+            OrdersDataGrid.ItemsSource = orders
                 .OrderByDescending(x => x.CreatedAt)
                 .Take(10)
                 .ToList();
         }
 
-        private void CategoriesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
+        // Изменение периода
 
+        private void PeriodComboBox_SelectionChanged(
+            object sender, SelectionChangedEventArgs e)
+        {
+            LoadStatistics();
+        }
+
+        // Обновление статистики
+
+        private void RefreshButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            LoadStatistics();
         }
     }
+
+    // Модель отображения статистики категорий
 
     public class CategoryStatisticsViewModel
     {
